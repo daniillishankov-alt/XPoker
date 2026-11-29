@@ -292,5 +292,86 @@ namespace XPokerTest
             Assert.Equal(2, vm.CurrentRound);
             Assert.Equal(100 + GameConstants.ROUND_BONUS + GameConstants.ROUND_COMPLETION_MONEY, vm.Money);
         }
+
+        [Fact]
+        public void SelectCards_ValidUpToFiveIndices_UpdatesSelectionAndRecalculatesPrediction()
+        {
+            // Arrange
+            GameSession session = new() { CurrentRound = 1, Money = 100 };
+            ViewModel vm = new(session);
+            vm.BeginRoundPlay();
+
+            // Act
+            vm.SelectCards("1 3 5 7 8");
+
+            // Assert
+            Assert.Equal(new List<int> { 0, 2, 4, 6, 7 }, vm.SelectedCardIndices);
+            Assert.Contains("Selected 5 card(s)", vm.StatusMessage);
+            Assert.NotNull(vm.CurrentEvaluation);
+            Assert.True(vm.PredictedScore > 0);
+        }
+
+        [Fact]
+        public void SelectCards_MoreThanFiveCards_RejectsSelectionAndKeepsExisting()
+        {
+            // Arrange
+            GameSession session = new() { CurrentRound = 1, Money = 100 };
+            ViewModel vm = new(session);
+            vm.BeginRoundPlay();
+            vm.SelectCards("1 2");
+            List<int> previousSelection = vm.SelectedCardIndices.ToList();
+
+            // Act
+            vm.SelectCards("1 2 3 4 5 6");
+
+            // Assert
+            Assert.Equal(previousSelection, vm.SelectedCardIndices);
+            Assert.Contains($"at most {ViewModel.MaxSelectedCards}", vm.StatusMessage);
+        }
+
+        [Fact]
+        public void SelectCards_EmptyInput_ClearsSelection()
+        {
+            // Arrange
+            GameSession session = new() { CurrentRound = 1, Money = 100 };
+            ViewModel vm = new(session);
+            vm.BeginRoundPlay();
+            vm.SelectCards("1 2 3");
+
+            // Act
+            vm.SelectCards("   ");
+
+            // Assert
+            Assert.Empty(vm.SelectedCardIndices);
+            Assert.Contains("Selection cleared", vm.StatusMessage);
+        }
+
+        [Fact]
+        public void PlayHand_WithSelectedCards_ScoresOnlySelectedSubsetAndClearsSelection()
+        {
+            // Arrange
+            GameSession session = new() { CurrentRound = 1, Money = 100 };
+            ViewModel vm = new(session);
+            vm.BeginRoundPlay();
+
+            List<Card> twoCardSubset = vm.CurrentHand.Take(2).ToList();
+            HandEvaluation expectedSubsetEval = HandEvaluator.Evaluate(twoCardSubset);
+            (int chips, int mult) expectedBase = expectedSubsetEval.GetBaseScore();
+            int expectedSubsetCardChips = expectedSubsetEval.CardsInCombo
+                .Where(i => i >= 0 && i < twoCardSubset.Count)
+                .Sum(i => twoCardSubset[i].GetChipValue());
+            int expectedScore = (expectedBase.chips + expectedSubsetCardChips) * expectedBase.mult;
+
+            vm.SelectCards("1 2");
+
+            // Act
+            vm.PlayHand();
+
+            // Assert
+            Assert.NotNull(vm.LastScoreBreakdown);
+            Assert.Equal(expectedScore, vm.LastScoreBreakdown!.FinalScore);
+            Assert.Equal(expectedScore, vm.Score);
+            Assert.Empty(vm.SelectedCardIndices);
+        }
     }
 }

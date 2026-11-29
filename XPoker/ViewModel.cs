@@ -2,6 +2,8 @@
 {
     public class ViewModel
     {
+        public const int MaxSelectedCards = 5;
+
         private readonly GameSession _model;
         private readonly Shop _shop;
         private readonly Deck _deck;
@@ -27,6 +29,7 @@
         public string AppliedEnhancementsText { get; private set; } = "None";
 
         public List<Card> CurrentHand { get; private set; } = new();
+        public List<int> SelectedCardIndices { get; private set; } = new(); // 0-based indices of cards chosen for play (up to 5)
         public List<Enhancement> ShopItems { get; private set; } = new();
         public HandEvaluation? CurrentEvaluation { get; private set; }
         public (int chips, int mult) BaseScore { get; private set; }
@@ -41,6 +44,20 @@
         private bool _isHandActive;
         private bool _roundFinished;
 
+        // Returns the cards currently targeted for evaluation/play (up to 5 selected cards, or full hand if none selected)
+        private List<Card> GetActiveCardsForPlay()
+        {
+            if (SelectedCardIndices.Count == 0)
+            {
+                return CurrentHand;
+            }
+
+            return SelectedCardIndices
+                .Where(idx => idx >= 0 && idx < CurrentHand.Count)
+                .Select(idx => CurrentHand[idx])
+                .ToList();
+        }
+
         // Copies state from the model into ViewModel properties
         public void RetrieveData()
         {
@@ -54,16 +71,23 @@
                 ? string.Join(", ", _model.AppliedEnhancements)
                 : "None";
 
+            SelectedCardIndices = SelectedCardIndices
+                .Where(idx => idx >= 0 && idx < CurrentHand.Count)
+                .Distinct()
+                .Take(MaxSelectedCards)
+                .ToList();
+
             IsGameWon = CurrentRound > GameConstants.MAX_ROUNDS;
             IsGameOver = IsGameWon || (_roundFinished && !IsRoundWon && CurrentRound <= GameConstants.MAX_ROUNDS);
 
-            if (CurrentHand.Count > 0)
+            List<Card> activeCards = GetActiveCardsForPlay();
+            if (activeCards.Count > 0)
             {
-                HandEvaluation eval = HandEvaluator.Evaluate(CurrentHand);
+                HandEvaluation eval = HandEvaluator.Evaluate(activeCards);
                 eval.CardsInCombo ??= new List<int>();
                 CurrentEvaluation = eval;
                 BaseScore = eval.GetBaseScore();
-                PredictedScore = CalculateBreakdown(eval, BaseScore).FinalScore;
+                PredictedScore = CalculateBreakdown(eval, BaseScore, activeCards).FinalScore;
             }
             else
             {
@@ -155,9 +179,14 @@
             Console.ResetColor();
             Console.WriteLine($"  Hands left: {HandsLeft} | Discards: {DiscardsLeft} | Money: {Money}💰\n");
 
-            DrawCards(CurrentHand);
+            DrawCards(CurrentHand, SelectedCardIndices);
+
+            string selectedLabel = SelectedCardIndices.Count > 0
+                ? string.Join(", ", SelectedCardIndices.Select(i => i + 1))
+                : $"All (up to {MaxSelectedCards} selectable)";
 
             Console.WriteLine("  ┌────────────────────────────────────────────────────────┐");
+            Console.WriteLine($"  │ Selected: {selectedLabel,-45}");
             Console.WriteLine($"  │ Combo: {CurrentEvaluation,-42}");
             Console.WriteLine($"  │ Base: {BaseScore.chips} chips x {BaseScore.mult} mult");
             Console.WriteLine($"  │ Predicted Score: {PredictedScore}🎯{"",-27}");
@@ -173,7 +202,7 @@
                 Console.WriteLine($"  {StatusMessage}");
             }
 
-            Console.WriteLine("\n  [p] Play hand | [d] Discard | [q] Quit round");
+            Console.WriteLine("\n  [s] Select cards (1..5) | [p] Play hand | [d] Discard | [q] Quit round");
         }
 
         // Reads keyboard input and dispatches corresponding ViewModel actions
@@ -214,10 +243,11 @@
                 return;
             }
 
-            Console.Write("\n  Choice (p/d/q): ");
+            Console.Write("\n  Choice (s/p/d/q): ");
             string input = (Console.ReadLine() ?? string.Empty).Trim().ToLower();
             string choice = input switch
             {
+                "ы" => "s",
                 "з" => "p",
                 "в" => "d",
                 "й" => "q",
@@ -226,6 +256,12 @@
 
             switch (choice)
             {
+                case "s":
+                    Console.Write($"  Card numbers to play (1..{CurrentHand.Count}, max {MaxSelectedCards}, empty to clear): ");
+                    string selectInput = Console.ReadLine() ?? string.Empty;
+                    SelectCards(selectInput);
+                    break;
+
                 case "p":
                     PlayHand();
                     break;
@@ -248,6 +284,7 @@
             _roundFinished = false;
             IsRoundWon = false;
             _isHandActive = false;
+            SelectedCardIndices.Clear();
             LastScoreBreakdown = null;
             StatusMessage = string.Empty;
             ShopItems = _shop.GetRandomShop(3);
@@ -289,6 +326,7 @@
             _roundFinished = false;
             IsRoundWon = false;
             _isHandActive = true;
+            SelectedCardIndices.Clear();
             LastScoreBreakdown = null;
             StatusMessage = string.Empty;
             DealHand();
@@ -304,7 +342,38 @@
                 CurrentHand.Add(_deck.Draw());
             }
 
+            SelectedCardIndices.Clear();
             DiscardsLeft = GameConstants.DISCARDS_PER_HAND;
+            RetrieveData();
+        }
+
+        // Selects up to 5 cards (1-based indices separated by spaces/commas) to play; empty input clears selection
+        public void SelectCards(string selectionInput)
+        {
+            if (string.IsNullOrWhiteSpace(selectionInput))
+            {
+                SelectedCardIndices.Clear();
+                StatusMessage = "✅ Selection cleared (evaluating full hand).";
+                RetrieveData();
+                return;
+            }
+
+            List<int> parsed = ParseIndices(selectionInput, CurrentHand.Count);
+            if (parsed.Count == 0)
+            {
+                StatusMessage = "❌ No valid card numbers selected.";
+                return;
+            }
+
+            if (parsed.Count > MaxSelectedCards)
+            {
+                StatusMessage = $"❌ You can select at most {MaxSelectedCards} cards.";
+                return;
+            }
+
+            SelectedCardIndices = parsed;
+            string chosenNums = string.Join(", ", SelectedCardIndices.Select(i => i + 1));
+            StatusMessage = $"✅ Selected {SelectedCardIndices.Count} card(s): {chosenNums}.";
             RetrieveData();
         }
 
@@ -316,7 +385,7 @@
                 return;
             }
 
-            List<int> indices = ParseIndices(discardInput);
+            List<int> indices = ParseIndices(discardInput, CurrentHand.Count);
             if (indices.Count == 0)
             {
                 StatusMessage = "❌ No valid card numbers selected.";
@@ -331,6 +400,7 @@
                 }
             }
 
+            SelectedCardIndices.Clear();
             DiscardsLeft--;
             StatusMessage = $"✅ Discarded {indices.Count} card(s).";
             RetrieveData();
@@ -342,12 +412,14 @@
             if (CurrentEvaluation == null)
                 return;
 
-            UI.ScoreBreakdown breakdown = CalculateBreakdown(CurrentEvaluation, BaseScore);
+            List<Card> activeCards = GetActiveCardsForPlay();
+            UI.ScoreBreakdown breakdown = CalculateBreakdown(CurrentEvaluation, BaseScore, activeCards);
             LastScoreBreakdown = breakdown;
 
             _model.Score += breakdown.FinalScore;
             _model.HandsLeft--;
             HandNumber++;
+            SelectedCardIndices.Clear();
 
             if (_model.Score >= _model.GetTargetScore())
             {
@@ -373,6 +445,7 @@
         public void QuitRound()
         {
             _model.HandsLeft = 0;
+            SelectedCardIndices.Clear();
             IsRoundWon = false;
             _roundFinished = true;
             _isHandActive = false;
@@ -395,13 +468,13 @@
             }
         }
 
-        private UI.ScoreBreakdown CalculateBreakdown(HandEvaluation eval, (int chips, int mult) baseScore)
+        private UI.ScoreBreakdown CalculateBreakdown(HandEvaluation eval, (int chips, int mult) baseScore, List<Card> cards)
         {
             eval.CardsInCombo ??= new List<int>();
 
             int cardChips = eval.CardsInCombo
-                .Where(idx => idx >= 0 && idx < CurrentHand.Count)
-                .Sum(idx => CurrentHand[idx].GetChipValue());
+                .Where(idx => idx >= 0 && idx < cards.Count)
+                .Sum(idx => cards[idx].GetChipValue());
 
             int handBonusChips = _model.HandChipsBonus.TryGetValue(eval.Rank, out int hChips) ? hChips : 0;
             int multBonus = _model.HandMultiplierBonus.TryGetValue(eval.Rank, out int mBonus) ? mBonus : 0;
@@ -421,15 +494,15 @@
             };
         }
 
-        private static List<int> ParseIndices(string input)
+        private static List<int> ParseIndices(string input, int maxCount)
         {
             List<int> indices = new();
-            if (string.IsNullOrWhiteSpace(input))
+            if (string.IsNullOrWhiteSpace(input) || maxCount <= 0)
                 return indices;
 
-            foreach (string part in input.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            foreach (string part in input.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
             {
-                if (!int.TryParse(part, out int number) || number is < 1 or > GameConstants.HAND_SIZE)
+                if (!int.TryParse(part, out int number) || number < 1 || number > maxCount)
                     continue;
 
                 int index = number - 1;
@@ -449,7 +522,7 @@
             Console.ResetColor();
         }
 
-        private static void DrawCards(IReadOnlyList<Card> hand)
+        private static void DrawCards(List<Card> hand, List<int> selectedIndices)
         {
             string line1 = "  ", line2 = "  ", line3 = "  ", line4 = "  ", line5 = "  ";
 
@@ -473,11 +546,18 @@
             Console.WriteLine(line5);
 
             string indicesLine = "  ";
+            string selectedLine = "  ";
             for (int i = 0; i < hand.Count; i++)
             {
+                bool isSelected = selectedIndices.Contains(i);
                 indicesLine += $"   [{i + 1}]    ";
+                selectedLine += isSelected ? "   [SEL]   " : "           ";
             }
             Console.WriteLine(indicesLine);
+            if (selectedIndices.Count > 0)
+            {
+                Console.WriteLine(selectedLine);
+            }
 
             string chipsLine = hand
                 .Select(t => $"({t.GetChipValue()}🔵)")
