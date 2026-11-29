@@ -22,8 +22,7 @@ namespace XPoker
         }
 
         public static bool operator !=(Card? left, Card? right) => !(left == right);
-
-        public int GetChipValue()
+                public int GetChipValue()
         {
             return Rank switch
             {

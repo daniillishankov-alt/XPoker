@@ -43,7 +43,7 @@ namespace XPoker.UI
             Console.WriteLine($"  Base Score: {breakdown.BaseChips} chips × {breakdown.BaseMultiplier} mult");
             Console.WriteLine($"  Cards in Combo: {breakdown.CardsInComboCount} cards = {breakdown.CardChipsInCombo} chips");
             Console.WriteLine($"  Total Chips: {breakdown.BaseChips} + {breakdown.CardChipsInCombo} = {breakdown.TotalChips}");
-            Console.WriteLine($"  Multiplier: {breakdown.BaseMultiplier} (base) + {breakdown.JokerBonus} (Jokers) = {breakdown.TotalMultiplier}");
+            Console.WriteLine($"  Multiplier: {breakdown.BaseMultiplier} (base) = {breakdown.TotalMultiplier}");
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.WriteLine($"  Calculation: {breakdown.TotalChips} × {breakdown.TotalMultiplier} = {breakdown.FinalScore}");
             Console.ResetColor();
