@@ -1,7 +1,7 @@
 ﻿namespace XPoker
 {
     /// Game constants for easy configuration
-    internal static class GameConstants
+    public static class GameConstants
     {
         public const int HAND_SIZE = 8;
         public const int DISCARDS_PER_HAND = 4;

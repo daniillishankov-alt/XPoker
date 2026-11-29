@@ -1,8 +1,6 @@
-using Xunit;
 using XPoker;
-using System.Collections.Generic;
 
-namespace XPokerTests
+namespace XPokerTest
 {
     public class ScoreCalculationTests
     {

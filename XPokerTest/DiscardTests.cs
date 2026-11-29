@@ -1,9 +1,6 @@
-using Xunit;
 using XPoker;
-using System.Collections.Generic;
-using System.Linq;
 
-namespace XPokerTests
+namespace XPokerTest
 {
     public class DiscardTests
     {

@@ -1,7 +1,6 @@
-using Xunit;
 using XPoker;
 
-namespace XPokerTests
+namespace XPokerTest
 {
     public class GameSessionTests
     {

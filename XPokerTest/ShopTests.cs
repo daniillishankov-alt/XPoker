@@ -1,8 +1,6 @@
-using Xunit;
 using XPoker;
-using System.Linq;
 
-namespace XPokerTests
+namespace XPokerTest
 {
     public class ShopTests
     {
