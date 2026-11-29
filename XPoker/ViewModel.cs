@@ -624,17 +624,17 @@
                     if (isSelected && isInCombo)
                     {
                         Console.ForegroundColor = ConsoleColor.Green;
-                        Console.Write(" [SEL+CMB] ");
+                        Console.Write("[SEL+CMB]");
                     }
                     else if (isSelected)
                     {
                         Console.ForegroundColor = ConsoleColor.Yellow;
-                        Console.Write("   [SEL]   ");
+                        Console.Write("  [SEL]  ");
                     }
                     else if (isInCombo)
                     {
                         Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.Write("   [CMB]   ");
+                        Console.Write("  [CMB]  ");
                     }
                     else
                     {
