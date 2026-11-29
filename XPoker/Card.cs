@@ -1,45 +1,173 @@
 namespace XPoker
 {
-
-    public class Card(Suit suit, Rank rank)
+    // Combines Points (chips) and Multiplier returned when a card scores
+    public sealed class Score
     {
-        public Suit Suit { get; } = suit;
-        public Rank Rank { get; } = rank;
+        public int Points { get; set; }
+        public int Multiplier { get; set; }
 
-        public override bool Equals(object? obj)
+        public Score(int points, int multiplier = 1)
         {
-            if (obj is not Card other) return false;
-            return Suit == other.Suit && Rank == other.Rank;
+            Points = points;
+            Multiplier = multiplier;
+        }
+    }
+
+    // Interface for all card types so evaluator/deck/hand do not depend on concrete card implementations
+    public interface ICard
+    {
+        Suit Suit { get; set; }
+        Rank Rank { get; set; }
+        int ChipValue { get; set; }
+
+        int GetChipValue();
+        string GetRankStr();
+        char GetSuitChar();
+        Score GetScore();
+    }
+
+    public class Card : ICard
+    {
+        private Suit _suit;
+        private Rank _rank;
+        private int _chipValue;
+
+        public Card(Suit suit, Rank rank)
+        {
+            _suit = suit;
+            _rank = rank;
+            _chipValue = CalculateBaseChipValue(rank);
         }
 
-        public override int GetHashCode() => HashCode.Combine(Suit, Rank);
-
-        public static bool operator ==(Card? left, Card? right)
+        public Suit Suit
         {
-            if (left is null && right is null) return true;
-            if (left is null || right is null) return false;
-            return left.Equals(right);
+            get => _suit;
+            set => _suit = value;
         }
 
-        public static bool operator !=(Card? left, Card? right) => !(left == right);
-                public int GetChipValue()
+        public Rank Rank
         {
-            return Rank switch
+            get => _rank;
+            set
             {
-                Rank.Ace => 11,
-                Rank.King or Rank.Queen or Rank.Jack => 10,
-                _ => (int)Rank
-            };
+                _rank = value;
+                _chipValue = CalculateBaseChipValue(value);
+            }
+        }
+
+        public int ChipValue
+        {
+            get => _chipValue;
+            set => _chipValue = value;
+        }
+
+        public virtual int GetChipValue()
+        {
+            return ChipValue;
+        }
+
+        // Returns the Points and Multiplier contribution when this card is scored
+        public virtual Score GetScore()
+        {
+            return new Score(GetChipValue(), 1);
         }
 
         public string GetRankStr()
         {
             return Rank switch
             {
-                Rank.Jack => "J",
-                Rank.Queen => "Q",
-                Rank.King => "K",
                 Rank.Ace => "A",
+                Rank.King => "K",
+                Rank.Queen => "Q",
+                Rank.Jack => "J",
+                Rank.Ten => "10",
+                _ => ((int)Rank).ToString()
+            };
+        }
+
+        public char GetSuitChar()
+        {
+            return Suit switch
+            {
+                Suit.Hearts => '♥',
+                Suit.Diamonds => '♦',
+                Suit.Clubs => '♣',
+                Suit.Spades => '♠',
+                _ => '?'
+            };
+        }
+
+        private static int CalculateBaseChipValue(Rank rank)
+        {
+            return rank switch
+            {
+                Rank.Ace => 11,
+                Rank.King or Rank.Queen or Rank.Jack or Rank.Ten => 10,
+                _ => (int)rank
+            };
+        }
+    }
+
+    // Bonus card grants +10 extra points over the base card value when scored
+    public sealed class BonusCard : Card
+    {
+        public const int BonusPoints = 10;
+
+        public BonusCard(Suit suit, Rank rank) : base(suit, rank)
+        {
+        }
+
+        public override int GetChipValue()
+        {
+            return base.GetChipValue() + BonusPoints;
+        }
+
+        public override Score GetScore()
+        {
+            return new Score(GetChipValue(), 1);
+        }
+    }
+
+    // Glass card doubles the multiplier (2x) when scored
+    public sealed class GlassCard : ICard
+    {
+        public const int MultiplierFactor = 2;
+
+        public GlassCard(Suit suit, Rank rank)
+        {
+            Suit = suit;
+            Rank = rank;
+            ChipValue = rank switch
+            {
+                Rank.Ace => 11,
+                Rank.King or Rank.Queen or Rank.Jack or Rank.Ten => 10,
+                _ => (int)rank
+            };
+        }
+
+        public Suit Suit { get; set; }
+        public Rank Rank { get; set; }
+        public int ChipValue { get; set; }
+
+        public int GetChipValue()
+        {
+            return ChipValue;
+        }
+
+        public Score GetScore()
+        {
+            return new Score(ChipValue, MultiplierFactor);
+        }
+
+        public string GetRankStr()
+        {
+            return Rank switch
+            {
+                Rank.Ace => "A",
+                Rank.King => "K",
+                Rank.Queen => "Q",
+                Rank.Jack => "J",
+                Rank.Ten => "10",
                 _ => ((int)Rank).ToString()
             };
         }
