@@ -30,6 +30,7 @@
 
         public List<Card> CurrentHand { get; private set; } = new();
         public List<int> SelectedCardIndices { get; private set; } = new(); // 0-based indices of cards chosen for play (up to 5)
+        public List<int> ComboHandIndices { get; private set; } = new(); // Indices in CurrentHand that contribute to the evaluated combo
         public List<Enhancement> ShopItems { get; private set; } = new();
         public HandEvaluation? CurrentEvaluation { get; private set; }
         public (int chips, int mult) BaseScore { get; private set; }
@@ -80,6 +81,7 @@
             IsGameWon = CurrentRound > GameConstants.MAX_ROUNDS;
             IsGameOver = IsGameWon || (_roundFinished && !IsRoundWon && CurrentRound <= GameConstants.MAX_ROUNDS);
 
+            ComboHandIndices.Clear();
             List<Card> activeCards = GetActiveCardsForPlay();
             if (activeCards.Count > 0)
             {
@@ -88,6 +90,23 @@
                 CurrentEvaluation = eval;
                 BaseScore = eval.GetBaseScore();
                 PredictedScore = CalculateBreakdown(eval, BaseScore, activeCards).FinalScore;
+
+                // Map combo indices from activeCards back to indices in CurrentHand
+                if (SelectedCardIndices.Count == 0)
+                {
+                    ComboHandIndices = eval.CardsInCombo
+                        .Where(idx => idx >= 0 && idx < CurrentHand.Count)
+                        .Distinct()
+                        .ToList();
+                }
+                else
+                {
+                    ComboHandIndices = eval.CardsInCombo
+                        .Where(subIdx => subIdx >= 0 && subIdx < SelectedCardIndices.Count)
+                        .Select(subIdx => SelectedCardIndices[subIdx])
+                        .Distinct()
+                        .ToList();
+                }
             }
             else
             {
@@ -179,7 +198,7 @@
             Console.ResetColor();
             Console.WriteLine($"  Hands left: {HandsLeft} | Discards: {DiscardsLeft} | Money: {Money}💰\n");
 
-            DrawCards(CurrentHand, SelectedCardIndices);
+            DrawCards(CurrentHand, SelectedCardIndices, ComboHandIndices);
 
             string selectedLabel = SelectedCardIndices.Count > 0
                 ? string.Join(", ", SelectedCardIndices.Select(i => i + 1))
@@ -285,6 +304,7 @@
             IsRoundWon = false;
             _isHandActive = false;
             SelectedCardIndices.Clear();
+            ComboHandIndices.Clear();
             LastScoreBreakdown = null;
             StatusMessage = string.Empty;
             ShopItems = _shop.GetRandomShop(3);
@@ -327,6 +347,7 @@
             IsRoundWon = false;
             _isHandActive = true;
             SelectedCardIndices.Clear();
+            ComboHandIndices.Clear();
             LastScoreBreakdown = null;
             StatusMessage = string.Empty;
             DealHand();
@@ -343,6 +364,7 @@
             }
 
             SelectedCardIndices.Clear();
+            ComboHandIndices.Clear();
             DiscardsLeft = GameConstants.DISCARDS_PER_HAND;
             RetrieveData();
         }
@@ -446,6 +468,7 @@
         {
             _model.HandsLeft = 0;
             SelectedCardIndices.Clear();
+            ComboHandIndices.Clear();
             IsRoundWon = false;
             _roundFinished = true;
             _isHandActive = false;
@@ -522,47 +545,112 @@
             Console.ResetColor();
         }
 
-        private static void DrawCards(List<Card> hand, List<int> selectedIndices)
+        // Renders ASCII cards with distinct colors and tags for selected cards ([SEL]) and combo cards ([CMB])
+        private static void DrawCards(List<Card> hand, List<int> selectedIndices, List<int> comboIndices)
         {
-            string line1 = "  ", line2 = "  ", line3 = "  ", line4 = "  ", line5 = "  ";
+            string[] topLines = new string[5];
 
-            foreach (Card card in hand)
+            for (int i = 0; i < hand.Count; i++)
             {
+                Card card = hand[i];
                 string rank = card.GetRankStr();
                 char suit = card.GetSuitChar();
                 string padding = rank.Length == 1 ? " " : string.Empty;
 
-                line1 += "┌───────┐ ";
-                line2 += $"│ {rank}{padding}    │ ";
-                line3 += $"│   {suit}   │ ";
-                line4 += $"│    {padding}{rank} │ ";
-                line5 += "└───────┘ ";
+                bool isSelected = selectedIndices.Contains(i);
+                bool isInCombo = comboIndices.Contains(i);
+
+                // Use distinct border style and color per card role
+                string borderTop = isSelected ? "╔═══════╗ " : isInCombo ? "╭───────╮ " : "┌───────┐ ";
+                string borderMid = isSelected ? "║" : isInCombo ? "│" : "│";
+                string borderBot = isSelected ? "╚═══════╝ " : isInCombo ? "╰───────╯ " : "└───────┘ ";
+
+                ConsoleColor cardColor = (isSelected && isInCombo)
+                    ? ConsoleColor.Green
+                    : isSelected
+                        ? ConsoleColor.Yellow
+                        : isInCombo
+                            ? ConsoleColor.Cyan
+                            : ConsoleColor.Gray;
+
+                string[] cardArt =
+                {
+                    borderTop,
+                    $"{borderMid} {rank}{padding}    {borderMid} ",
+                    $"{borderMid}   {suit}   {borderMid} ",
+                    $"{borderMid}    {padding}{rank} {borderMid} ",
+                    borderBot
+                };
+
+                for (int row = 0; row < 5; row++)
+                {
+                    topLines[row] += $"<c:{(int)cardColor}>{cardArt[row]}";
+                }
             }
 
-            Console.WriteLine(line1);
-            Console.WriteLine(line2);
-            Console.WriteLine(line3);
-            Console.WriteLine(line4);
-            Console.WriteLine(line5);
+            for (int row = 0; row < 5; row++)
+            {
+                Console.Write("  ");
+                foreach (string segment in topLines[row].Split("<c:", StringSplitOptions.RemoveEmptyEntries))
+                {
+                    int sep = segment.IndexOf('>');
+                    ConsoleColor color = (ConsoleColor)int.Parse(segment[..sep]);
+                    string text = segment[(sep + 1)..];
+                    Console.ForegroundColor = color;
+                    Console.Write(text);
+                }
+                Console.ResetColor();
+                Console.WriteLine();
+            }
 
-            string indicesLine = "  ";
-            string selectedLine = "  ";
+            // Slot numbers line
+            Console.Write("  ");
             for (int i = 0; i < hand.Count; i++)
             {
-                bool isSelected = selectedIndices.Contains(i);
-                indicesLine += $"   [{i + 1}]    ";
-                selectedLine += isSelected ? "   [SEL]   " : "           ";
+                Console.Write($"   [{i + 1}]    ");
             }
-            Console.WriteLine(indicesLine);
-            if (selectedIndices.Count > 0)
+            Console.WriteLine();
+
+            // Role markers line: [SEL+CMB], [SEL], or [CMB]
+            bool anyMarker = selectedIndices.Count > 0 || comboIndices.Count > 0;
+            if (anyMarker)
             {
-                Console.WriteLine(selectedLine);
+                Console.Write("  ");
+                for (int i = 0; i < hand.Count; i++)
+                {
+                    bool isSelected = selectedIndices.Contains(i);
+                    bool isInCombo = comboIndices.Contains(i);
+
+                    if (isSelected && isInCombo)
+                    {
+                        Console.ForegroundColor = ConsoleColor.Green;
+                        Console.Write(" [SEL+CMB] ");
+                    }
+                    else if (isSelected)
+                    {
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.Write("   [SEL]   ");
+                    }
+                    else if (isInCombo)
+                    {
+                        Console.ForegroundColor = ConsoleColor.Cyan;
+                        Console.Write("   [CMB]   ");
+                    }
+                    else
+                    {
+                        Console.Write("           ");
+                    }
+                    Console.ResetColor();
+                }
+                Console.WriteLine();
             }
 
+            // Chip values line
             string chipsLine = hand
                 .Select(t => $"({t.GetChipValue()}🔵)")
                 .Aggregate("  ", (current, chipVal) => current + $"{chipVal.PadLeft(6),-9} ");
-            Console.WriteLine(chipsLine + "\n");
+            Console.WriteLine(chipsLine);
+            Console.WriteLine("  Legend: Yellow/[SEL] = Selected | Cyan/[CMB] = In Combo | Green/[SEL+CMB] = Both\n");
         }
     }
 }
