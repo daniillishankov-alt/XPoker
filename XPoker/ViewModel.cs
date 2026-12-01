@@ -28,7 +28,7 @@
         public int HandNumber { get; private set; } = 1;
         public string AppliedEnhancementsText { get; private set; } = "None";
 
-        public List<Card> CurrentHand { get; private set; } = new();
+        public List<ICard> CurrentHand { get; private set; } = new();
         public List<int> SelectedCardIndices { get; private set; } = new(); // 0-based indices of cards chosen for play (up to 5)
         public List<int> ComboHandIndices { get; private set; } = new(); // Indices in CurrentHand that contribute to the evaluated combo
         public List<Enhancement> ShopItems { get; private set; } = new();
@@ -46,7 +46,7 @@
         private bool _roundFinished;
 
         // Returns the cards currently targeted for evaluation/play (up to 5 selected cards, or full hand if none selected)
-        private List<Card> GetActiveCardsForPlay()
+        private List<ICard> GetActiveCardsForPlay()
         {
             if (SelectedCardIndices.Count == 0)
             {
@@ -82,10 +82,11 @@
             IsGameOver = IsGameWon || (_roundFinished && !IsRoundWon && CurrentRound <= GameConstants.MAX_ROUNDS);
 
             ComboHandIndices.Clear();
-            List<Card> activeCards = GetActiveCardsForPlay();
+            List<ICard> activeCards = GetActiveCardsForPlay();
             if (activeCards.Count > 0)
             {
-                HandEvaluation eval = HandEvaluator.Evaluate(activeCards);
+                List<Card> evalCards = activeCards.OfType<Card>().ToList();
+                HandEvaluation eval = HandEvaluator.Evaluate(evalCards);
                 eval.CardsInCombo ??= new List<int>();
                 CurrentEvaluation = eval;
                 BaseScore = eval.GetBaseScore();
@@ -357,7 +358,7 @@
         public void DealHand()
         {
             _deck.Reset();
-            CurrentHand = new List<Card>(GameConstants.HAND_SIZE);
+            CurrentHand = new List<ICard>(GameConstants.HAND_SIZE);
             for (int i = 0; i < GameConstants.HAND_SIZE; i++)
             {
                 CurrentHand.Add(_deck.Draw());
@@ -434,7 +435,7 @@
             if (CurrentEvaluation == null)
                 return;
 
-            List<Card> activeCards = GetActiveCardsForPlay();
+            List<ICard> activeCards = GetActiveCardsForPlay();
             UI.ScoreBreakdown breakdown = CalculateBreakdown(CurrentEvaluation, BaseScore, activeCards);
             LastScoreBreakdown = breakdown;
 
@@ -491,19 +492,30 @@
             }
         }
 
-        private UI.ScoreBreakdown CalculateBreakdown(HandEvaluation eval, (int chips, int mult) baseScore, List<Card> cards)
+        // Calculates score breakdown using each combo card's Score (Points and Multiplier)
+        private UI.ScoreBreakdown CalculateBreakdown(HandEvaluation eval, (int chips, int mult) baseScore, List<ICard> cards)
         {
             eval.CardsInCombo ??= new List<int>();
 
-            int cardChips = eval.CardsInCombo
-                .Where(idx => idx >= 0 && idx < cards.Count)
-                .Sum(idx => cards[idx].GetChipValue());
+            int cardChips = 0;
+            int cardMultBonus = 0;
+
+            foreach (int idx in eval.CardsInCombo.Where(i => i >= 0 && i < cards.Count).Distinct())
+            {
+                Score cardScore = cards[idx].GetScore();
+                cardChips += cardScore.Points;
+
+                if (cardScore.Multiplier > 1)
+                {
+                    cardMultBonus += cardScore.Multiplier - 1;
+                }
+            }
 
             int handBonusChips = _model.HandChipsBonus.TryGetValue(eval.Rank, out int hChips) ? hChips : 0;
             int multBonus = _model.HandMultiplierBonus.TryGetValue(eval.Rank, out int mBonus) ? mBonus : 0;
 
             int totalChips = baseScore.chips + cardChips + handBonusChips;
-            int totalMult = baseScore.mult + multBonus;
+            int totalMult = baseScore.mult + multBonus + cardMultBonus;
 
             return new UI.ScoreBreakdown
             {
@@ -546,13 +558,13 @@
         }
 
         // Renders ASCII cards with distinct colors and tags for selected cards ([SEL]) and combo cards ([CMB])
-        private static void DrawCards(List<Card> hand, List<int> selectedIndices, List<int> comboIndices)
+        private static void DrawCards(List<ICard> hand, List<int> selectedIndices, List<int> comboIndices)
         {
             string[] topLines = new string[5];
 
             for (int i = 0; i < hand.Count; i++)
             {
-                Card card = hand[i];
+                ICard card = hand[i];
                 string rank = card.GetRankStr();
                 char suit = card.GetSuitChar();
                 string padding = rank.Length == 1 ? " " : string.Empty;
