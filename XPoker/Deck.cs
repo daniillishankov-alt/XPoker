@@ -2,7 +2,7 @@ namespace XPoker
 {
     public class Deck
     {
-        private readonly Queue<Card> _cards = new();
+        private readonly Queue<ICard> _cards = new();
         private static readonly Random _random = new();
 
         public Deck() => Reset();
@@ -10,7 +10,8 @@ namespace XPoker
         public void Reset()
         {
             _cards.Clear();
-            var cardList = new List<Card>();
+            var cardList = new List<ICard>();
+
             foreach (Suit suit in Enum.GetValues(typeof(Suit)))
             {
                 foreach (Rank rank in Enum.GetValues(typeof(Rank)))
@@ -18,6 +19,12 @@ namespace XPoker
                     cardList.Add(new Card(suit, rank));
                 }
             }
+
+            // Add bonus cards to the deck so special card scoring can be tested in play
+            cardList.Add(new BonusCard(Suit.Clubs, Rank.Five));
+            cardList.Add(new BonusCard(Suit.Hearts, Rank.Ace));
+            cardList.Add(new BonusCard(Suit.Spades, Rank.King));
+
             Shuffle(cardList);
             foreach (var card in cardList)
             {
@@ -27,7 +34,7 @@ namespace XPoker
 
         public void Shuffle()
         {
-            var cardList = new List<Card>(_cards);
+            var cardList = new List<ICard>(_cards);
             _cards.Clear();
             Shuffle(cardList);
             foreach (var card in cardList)
@@ -36,7 +43,7 @@ namespace XPoker
             }
         }
 
-        private void Shuffle(List<Card> cards)
+        private void Shuffle(List<ICard> cards)
         {
             int n = cards.Count;
             while (n > 1)
@@ -47,7 +54,7 @@ namespace XPoker
             }
         }
 
-        public Card Draw()
+        public ICard Draw()
         {
             if (_cards.Count == 0) Reset();
             return _cards.Dequeue();
