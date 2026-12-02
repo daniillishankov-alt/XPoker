@@ -1,3 +1,5 @@
+using XPoker.Enums;
+
 namespace XPoker
 {
     public class Deck
@@ -54,10 +56,10 @@ namespace XPoker
             }
         }
 
-        public ICard Draw()
+        public Card Draw()
         {
             if (_cards.Count == 0) Reset();
-            return _cards.Dequeue();
+            return (Card)_cards.Dequeue();
         }
     }
 }

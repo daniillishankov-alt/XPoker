@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using XPoker;
+using XPoker.Enums;
 
 namespace XPokerTest
 {
@@ -16,7 +17,7 @@ namespace XPokerTest
 
         private static Card MakeCard(int chipValue)
         {
-            // Uses a minimal Card instance or reflection if Card has internal/private constructors
+            // Uses a minimal ICard instance or reflection if ICard has internal/private constructors
             Type cardType = typeof(Card);
             Card? card = Activator.CreateInstance(cardType, nonPublic: true) as Card;
             Assert.NotNull(card);
@@ -204,7 +205,7 @@ namespace XPokerTest
             ViewModel vm = new(session);
             vm.BeginRoundPlay();
             SetPrivateProperty(vm, nameof(ViewModel.DiscardsLeft), 0);
-            List<Card> snapshot = vm.CurrentHand.ToList();
+            List<ICard> snapshot = vm.CurrentHand.ToList();
 
             // Act
             vm.DiscardCards("1");
@@ -242,15 +243,17 @@ namespace XPokerTest
             GameSession session = new() { CurrentRound = 1, Money = 100 };
             ViewModel vm = new(session);
             vm.BeginRoundPlay();
+            int targetScore = vm.TargetScore;
 
-            // Act
-            vm.PlayHand();
-            int firstHandScore = vm.Score;
-            session.Score = session.GetTargetScore() - firstHandScore;
-
-            // Deal and play another hand so score >= target
-            vm.DealHand();
-            vm.PlayHand();
+            // Act - Play hands until target score is reached
+            while (vm.HandsLeft > 0 && vm.Score < targetScore)
+            {
+                vm.PlayHand();
+                if (vm.Score < targetScore && vm.HandsLeft > 0)
+                {
+                    vm.DealHand();
+                }
+            }
 
             // Assert
             Assert.True(vm.IsRoundWon);
@@ -354,13 +357,28 @@ namespace XPokerTest
             ViewModel vm = new(session);
             vm.BeginRoundPlay();
 
-            List<Card> twoCardSubset = vm.CurrentHand.Take(2).ToList();
-            HandEvaluation expectedSubsetEval = HandEvaluator.Evaluate(twoCardSubset);
+            List<ICard> twoCardSubset = vm.CurrentHand.Take(2).ToList();
+            List<Card> evalCards = twoCardSubset.OfType<Card>().ToList();
+            HandEvaluation expectedSubsetEval = HandEvaluator.Evaluate(evalCards);
             (int chips, int mult) expectedBase = expectedSubsetEval.GetBaseScore();
-            int expectedSubsetCardChips = expectedSubsetEval.CardsInCombo
-                .Where(i => i >= 0 && i < twoCardSubset.Count)
-                .Sum(i => twoCardSubset[i].GetChipValue());
-            int expectedScore = (expectedBase.chips + expectedSubsetCardChips) * expectedBase.mult;
+
+            int expectedCardChips = 0;
+            int expectedCardMultBonus = 0;
+            foreach (int i in expectedSubsetEval.CardsInCombo
+                         .Where(idx => idx >= 0 && idx < twoCardSubset.Count)
+                         .Distinct())
+            {
+                Score cardScore = twoCardSubset[i].GetScore();
+                expectedCardChips += cardScore.Points;
+                if (cardScore.Multiplier > 1)
+                {
+                    expectedCardMultBonus += cardScore.Multiplier - 1;
+                }
+            }
+
+            int expectedTotalChips = expectedBase.chips + expectedCardChips;
+            int expectedTotalMult = expectedBase.mult + expectedCardMultBonus;
+            int expectedScore = expectedTotalChips * expectedTotalMult;
 
             vm.SelectCards("1 2");
 

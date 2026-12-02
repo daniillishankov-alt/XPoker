@@ -1,3 +1,5 @@
+using XPoker.Enums;
+
 namespace XPoker
 {
     public class GameSession

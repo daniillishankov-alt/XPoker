@@ -1,4 +1,5 @@
 using XPoker;
+using XPoker.Enums;
 
 namespace XPokerTest
 {
@@ -36,7 +37,7 @@ namespace XPokerTest
         {
             var deck = new Deck();
 
-            // Initial hand - High Card
+            // Initial hand - High ICard
             var hand = new List<Card>
             {
                 new(Suit.Hearts, Rank.Two),
@@ -85,7 +86,7 @@ namespace XPokerTest
             var eval1 = HandEvaluator.Evaluate(hand1);
             Assert.Equal(HandRank.OnePair, eval1.Rank);
 
-            // High Card hand should only count highest card
+            // High ICard hand should only count highest card
             var handHighCard = new List<Card>
             {
                 new(Suit.Hearts, Rank.Two),
@@ -106,7 +107,7 @@ namespace XPokerTest
             var session = new GameSession { Money = 100 };
             var enhancement = new Enhancement
             {
-                Name = "Card Value +1",
+                Name = "ICard Value +1",
                 Cost = 50,
                 Type = EnhancementType.CardChips,
                 Value = 1
@@ -116,7 +117,7 @@ namespace XPokerTest
 
             Assert.Equal(50, session.Money);
             Assert.Equal(1, session.CardChipsBonus);
-            Assert.Contains("Card Value +1", session.AppliedEnhancements);
+            Assert.Contains("ICard Value +1", session.AppliedEnhancements);
         }
     }
 }

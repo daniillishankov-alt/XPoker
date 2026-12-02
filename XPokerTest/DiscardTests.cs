@@ -1,4 +1,5 @@
 using XPoker;
+using XPoker.Enums;
 
 namespace XPokerTest
 {

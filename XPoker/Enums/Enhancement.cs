@@ -1,4 +1,4 @@
-namespace XPoker
+namespace XPoker.Enums
 {
     public class Enhancement
     {

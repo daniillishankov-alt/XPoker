@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using XPoker.Enums;
 
 namespace XPoker
 {
@@ -14,10 +15,10 @@ namespace XPoker
         (int chips, int mult) GetBaseScore();
 
         // Returns true if the provided cards match this hand type
-        bool IsMatch(IReadOnlyList<Card> cards);
+        bool IsMatch(IReadOnlyList<ICard> cards);
 
         // Filters and returns indices in the source card list that contribute to this hand type
-        List<int> GetContributingCardIndices(IReadOnlyList<Card> cards);
+        List<int> GetContributingCardIndices(IReadOnlyList<ICard> cards);
     }
 
     // Helper base class with shared rank/straight/flush utilities for hand types
@@ -44,15 +45,15 @@ namespace XPoker
             };
         }
 
-        public abstract bool IsMatch(IReadOnlyList<Card> cards);
-        public abstract List<int> GetContributingCardIndices(IReadOnlyList<Card> cards);
+        public abstract bool IsMatch(IReadOnlyList<ICard> cards);
+        public abstract List<int> GetContributingCardIndices(IReadOnlyList<ICard> cards);
 
-        protected static bool HasFiveCardFlush(IReadOnlyList<Card> cards)
+        protected static bool HasFiveCardFlush(IReadOnlyList<ICard> cards)
         {
             return cards.Count == 5 && cards.All(c => c.Suit == cards[0].Suit);
         }
 
-        protected static bool TryGetStraightHighRank(IReadOnlyList<Card> cards, out int highRank)
+        protected static bool TryGetStraightHighRank(IReadOnlyList<ICard> cards, out int highRank)
         {
             highRank = 0;
             if (cards.Count != 5)
@@ -71,18 +72,21 @@ namespace XPoker
                 return false;
             }
 
+            // Standard straight with Ace high (14)
             if (distinctDesc[0] - distinctDesc[4] == 4)
             {
                 highRank = distinctDesc[0];
                 return true;
             }
 
-            // Wheel straight: A-2-3-4-5 (Ace treated low with high rank 5)
-            if (distinctDesc[0] == (int)Rank.Ace &&
-                distinctDesc[1] == 5 &&
-                distinctDesc[2] == 4 &&
-                distinctDesc[3] == 3 &&
-                distinctDesc[4] == 2)
+            // Wheel straight (A-2-3-4-5): treat Ace as low (1) so the straight is 5-high
+            bool hasWheelCards = distinctDesc[0] == 14 &&
+                                 distinctDesc[1] == 5 &&
+                                 distinctDesc[2] == 4 &&
+                                 distinctDesc[3] == 3 &&
+                                 distinctDesc[4] == 2;
+
+            if (hasWheelCards)
             {
                 highRank = 5;
                 return true;
@@ -97,14 +101,14 @@ namespace XPoker
         public override HandRank Rank => HandRank.RoyalFlush;
         public override string Name => "Royal flush";
 
-        public override bool IsMatch(IReadOnlyList<Card> cards)
+        public override bool IsMatch(IReadOnlyList<ICard> cards)
         {
             return HasFiveCardFlush(cards) &&
                    TryGetStraightHighRank(cards, out int highRank) &&
-                   highRank == (int)Rank.Ace;
+                   highRank == 14;
         }
 
-        public override List<int> GetContributingCardIndices(IReadOnlyList<Card> cards)
+        public override List<int> GetContributingCardIndices(IReadOnlyList<ICard> cards)
         {
             return IsMatch(cards) ? Enumerable.Range(0, cards.Count).ToList() : new List<int>();
         }
@@ -115,14 +119,14 @@ namespace XPoker
         public override HandRank Rank => HandRank.StraightFlush;
         public override string Name => "Straight Flush";
 
-        public override bool IsMatch(IReadOnlyList<Card> cards)
+        public override bool IsMatch(IReadOnlyList<ICard> cards)
         {
             return HasFiveCardFlush(cards) &&
                    TryGetStraightHighRank(cards, out int highRank) &&
-                   highRank < (int)Rank.Ace;
+                   highRank != 14;
         }
 
-        public override List<int> GetContributingCardIndices(IReadOnlyList<Card> cards)
+        public override List<int> GetContributingCardIndices(IReadOnlyList<ICard> cards)
         {
             return IsMatch(cards) ? Enumerable.Range(0, cards.Count).ToList() : new List<int>();
         }
@@ -133,12 +137,12 @@ namespace XPoker
         public override HandRank Rank => HandRank.FourOfAKind;
         public override string Name => "Four of a Kind";
 
-        public override bool IsMatch(IReadOnlyList<Card> cards)
+        public override bool IsMatch(IReadOnlyList<ICard> cards)
         {
             return cards.GroupBy(c => c.Rank).Any(g => g.Count() >= 4);
         }
 
-        public override List<int> GetContributingCardIndices(IReadOnlyList<Card> cards)
+        public override List<int> GetContributingCardIndices(IReadOnlyList<ICard> cards)
         {
             Rank? quadRank = cards
                 .GroupBy(c => c.Rank)
@@ -163,13 +167,13 @@ namespace XPoker
         public override HandRank Rank => HandRank.FullHouse;
         public override string Name => "Full House";
 
-        public override bool IsMatch(IReadOnlyList<Card> cards)
+        public override bool IsMatch(IReadOnlyList<ICard> cards)
         {
             var groups = cards.GroupBy(c => c.Rank).Select(g => g.Count()).ToList();
             return groups.Any(count => count >= 3) && groups.Count(count => count >= 2) >= 2;
         }
 
-        public override List<int> GetContributingCardIndices(IReadOnlyList<Card> cards)
+        public override List<int> GetContributingCardIndices(IReadOnlyList<ICard> cards)
         {
             if (!IsMatch(cards))
             {
@@ -201,12 +205,12 @@ namespace XPoker
         public override HandRank Rank => HandRank.Flush;
         public override string Name => "Flush";
 
-        public override bool IsMatch(IReadOnlyList<Card> cards)
+        public override bool IsMatch(IReadOnlyList<ICard> cards)
         {
             return HasFiveCardFlush(cards);
         }
 
-        public override List<int> GetContributingCardIndices(IReadOnlyList<Card> cards)
+        public override List<int> GetContributingCardIndices(IReadOnlyList<ICard> cards)
         {
             return IsMatch(cards) ? Enumerable.Range(0, cards.Count).ToList() : new List<int>();
         }
@@ -217,12 +221,12 @@ namespace XPoker
         public override HandRank Rank => HandRank.Straight;
         public override string Name => "Straight";
 
-        public override bool IsMatch(IReadOnlyList<Card> cards)
+        public override bool IsMatch(IReadOnlyList<ICard> cards)
         {
             return TryGetStraightHighRank(cards, out _);
         }
 
-        public override List<int> GetContributingCardIndices(IReadOnlyList<Card> cards)
+        public override List<int> GetContributingCardIndices(IReadOnlyList<ICard> cards)
         {
             return IsMatch(cards) ? Enumerable.Range(0, cards.Count).ToList() : new List<int>();
         }
@@ -233,12 +237,12 @@ namespace XPoker
         public override HandRank Rank => HandRank.ThreeOfAKind;
         public override string Name => "Three of a Kind";
 
-        public override bool IsMatch(IReadOnlyList<Card> cards)
+        public override bool IsMatch(IReadOnlyList<ICard> cards)
         {
             return cards.GroupBy(c => c.Rank).Any(g => g.Count() >= 3);
         }
 
-        public override List<int> GetContributingCardIndices(IReadOnlyList<Card> cards)
+        public override List<int> GetContributingCardIndices(IReadOnlyList<ICard> cards)
         {
             Rank? tripsRank = cards
                 .GroupBy(c => c.Rank)
@@ -263,12 +267,12 @@ namespace XPoker
         public override HandRank Rank => HandRank.TwoPair;
         public override string Name => "Two Pair";
 
-        public override bool IsMatch(IReadOnlyList<Card> cards)
+        public override bool IsMatch(IReadOnlyList<ICard> cards)
         {
             return cards.GroupBy(c => c.Rank).Count(g => g.Count() >= 2) >= 2;
         }
 
-        public override List<int> GetContributingCardIndices(IReadOnlyList<Card> cards)
+        public override List<int> GetContributingCardIndices(IReadOnlyList<ICard> cards)
         {
             List<Rank> pairRanks = cards
                 .GroupBy(c => c.Rank)
@@ -294,12 +298,12 @@ namespace XPoker
         public override HandRank Rank => HandRank.OnePair;
         public override string Name => "One Pair";
 
-        public override bool IsMatch(IReadOnlyList<Card> cards)
+        public override bool IsMatch(IReadOnlyList<ICard> cards)
         {
             return cards.GroupBy(c => c.Rank).Any(g => g.Count() >= 2);
         }
 
-        public override List<int> GetContributingCardIndices(IReadOnlyList<Card> cards)
+        public override List<int> GetContributingCardIndices(IReadOnlyList<ICard> cards)
         {
             Rank? pairRank = cards
                 .GroupBy(c => c.Rank)
@@ -324,12 +328,12 @@ namespace XPoker
         public override HandRank Rank => HandRank.HighCard;
         public override string Name => "High Card";
 
-        public override bool IsMatch(IReadOnlyList<Card> cards)
+        public override bool IsMatch(IReadOnlyList<ICard> cards)
         {
             return cards.Count > 0;
         }
 
-        public override List<int> GetContributingCardIndices(IReadOnlyList<Card> cards)
+        public override List<int> GetContributingCardIndices(IReadOnlyList<ICard> cards)
         {
             if (cards.Count == 0)
             {

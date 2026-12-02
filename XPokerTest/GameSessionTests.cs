@@ -1,4 +1,5 @@
 using XPoker;
+using XPoker.Enums;
 
 namespace XPokerTest
 {
@@ -71,7 +72,7 @@ namespace XPokerTest
             var session = new GameSession { Money = 100, CardChipsBonus = 0 };
             var enhancement = new Enhancement
             {
-                Name = "Card+1",
+                Name = "ICard+1",
                 Cost = 50,
                 Type = EnhancementType.CardChips,
                 Value = 2

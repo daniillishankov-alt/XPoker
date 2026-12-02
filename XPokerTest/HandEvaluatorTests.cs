@@ -1,4 +1,5 @@
 using XPoker;
+using XPoker.Enums;
 
 namespace XPokerTest
 {
@@ -160,13 +161,13 @@ namespace XPokerTest
         [Fact]
         public void Evaluate_StraightFlush()
         {
-            var hand = new List<Card>
+            var hand = new List<ICard>
             {
-                new(Suit.Hearts, Rank.Five),
-                new(Suit.Hearts, Rank.Six),
-                new(Suit.Hearts, Rank.Seven),
-                new(Suit.Hearts, Rank.Eight),
-                new(Suit.Hearts, Rank.Nine)
+                new Card(Suit.Hearts, Rank.Five),
+                new Card(Suit.Hearts, Rank.Six),
+                new BonusCard(Suit.Hearts, Rank.Seven),
+                new Card(Suit.Hearts, Rank.Eight),
+                new Card(Suit.Hearts, Rank.Nine)
             };
 
             var result = HandEvaluator.Evaluate(hand);
@@ -177,17 +178,18 @@ namespace XPokerTest
         [Fact]
         public void Evaluate_RoyalFlush()
         {
-            var hand = new List<Card>
+            var hand = new List<ICard>
             {
-                new(Suit.Hearts, Rank.Ten),
-                new(Suit.Hearts, Rank.Jack),
-                new(Suit.Hearts, Rank.Queen),
-                new(Suit.Hearts, Rank.King),
-                new(Suit.Hearts, Rank.Ace)
+                new Card(Suit.Hearts, Rank.Ten),
+                new Card(Suit.Hearts, Rank.Jack),
+                new GlassCard(Suit.Hearts, Rank.Queen),
+                new Card(Suit.Hearts, Rank.King),
+                new Card(Suit.Hearts, Rank.Ace)
             };
 
             var result = HandEvaluator.Evaluate(hand);
             Assert.Equal(HandRank.RoyalFlush, result.Rank);
+            Assert.Equal(5, result.CardsInCombo.Count);
         }
 
         [Theory]

@@ -1,4 +1,6 @@
-﻿namespace XPoker
+﻿using XPoker.Enums;
+
+namespace XPoker
 {
     public class ViewModel
     {

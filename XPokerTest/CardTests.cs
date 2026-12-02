@@ -1,4 +1,5 @@
 using XPoker;
+using XPoker.Enums;
 
 namespace XPokerTest
 {
@@ -55,6 +56,26 @@ namespace XPokerTest
             var card = new Card(Suit.Diamonds, Rank.King);
             Assert.Equal(Suit.Diamonds, card.Suit);
             Assert.Equal(Rank.King, card.Rank);
+        }
+
+        [Fact]
+        public void BonusCard_FiveOfClubs_ScoresTenMorePointsThanNormalCard()
+        {
+            ICard normalCard = new Card(Suit.Clubs, Rank.Five);
+            ICard bonusCard = new BonusCard(Suit.Clubs, Rank.Five);
+
+            Assert.Equal(normalCard.GetScore().Points + 10, bonusCard.GetScore().Points);
+            Assert.Equal(1, bonusCard.GetScore().Multiplier);
+        }
+
+        [Fact]
+        public void GlassCard_GetScore_DoublesMultiplier()
+        {
+            ICard glassCard = new GlassCard(Suit.Hearts, Rank.Queen);
+            Score score = glassCard.GetScore();
+
+            Assert.Equal(10, score.Points);
+            Assert.Equal(2, score.Multiplier);
         }
     }
 }

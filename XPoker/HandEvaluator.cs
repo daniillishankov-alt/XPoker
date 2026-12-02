@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using XPoker.Enums;
 
 namespace XPoker
 {
@@ -70,7 +71,7 @@ namespace XPoker
             new HighCardHandType()
         };
 
-        public static HandEvaluation Evaluate(List<Card> cards)
+        public static HandEvaluation Evaluate(IReadOnlyList<ICard> cards)
         {
             if (cards == null || cards.Count == 0)
             {
@@ -85,13 +86,13 @@ namespace XPoker
             return EvaluateFiveOrFewerCards(cards);
         }
 
-        private static HandEvaluation EvaluateBestFiveCardHand(List<Card> cards)
+        private static HandEvaluation EvaluateBestFiveCardHand(IReadOnlyList<ICard> cards)
         {
             HandEvaluation? bestEval = null;
 
             foreach (int[] comboIndices in GetCombinations(cards.Count, 5))
             {
-                List<Card> subset = comboIndices.Select(idx => cards[idx]).ToList();
+                List<ICard> subset = comboIndices.Select(idx => cards[idx]).ToList();
                 HandEvaluation subsetEval = EvaluateFiveOrFewerCards(subset);
 
                 subsetEval.CardsInCombo = subsetEval.CardsInCombo
@@ -159,7 +160,7 @@ namespace XPoker
             return 0;
         }
 
-        private static HandEvaluation EvaluateFiveOrFewerCards(List<Card> cards)
+        private static HandEvaluation EvaluateFiveOrFewerCards(IReadOnlyList<ICard> cards)
         {
             List<int> highCards = cards
                 .OrderByDescending(c => c.Rank)
@@ -180,12 +181,21 @@ namespace XPoker
                 }
             }
 
+            int highestIndex = 0;
+            for (int i = 1; i < cards.Count; i++)
+            {
+                if (cards[i].Rank > cards[highestIndex].Rank)
+                {
+                    highestIndex = i;
+                }
+            }
+
             return new HandEvaluation
             {
                 Rank = HandRank.HighCard,
                 DisplayName = "High Card",
                 HighCards = highCards,
-                CardsInCombo = cards.Count > 0 ? [0] : []
+                CardsInCombo = cards.Count > 0 ? [highestIndex] : []
             };
         }
     }

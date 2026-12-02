@@ -1,4 +1,5 @@
 using XPoker;
+using XPoker.Enums;
 
 namespace XPokerTest
 {
@@ -8,7 +9,7 @@ namespace XPokerTest
         public void Deck_Initialize_Contains52Cards()
         {
             var deck = new Deck();
-            var cards = new List<Card>();
+            var cards = new List<ICard>();
             for (int i = 0; i < 52; i++)
             {
                 cards.Add(deck.Draw());
@@ -20,19 +21,30 @@ namespace XPokerTest
         public void Deck_ContainsAllSuitsAndRanks()
         {
             var deck = new Deck();
-            var cards = new List<Card>();
-            for (int i = 0; i < 52; i++)
+            var cards = new List<ICard>();
+
+            // Draw all cards in a full deck cycle (52 base cards + bonus cards)
+            while (true)
             {
-                cards.Add(deck.Draw());
+                var card = deck.Draw();
+                cards.Add(card);
+                if (cards.Count >= 55) // Adjust if you add/remove bonus cards in Deck.Reset()
+                {
+                    break;
+                }
             }
 
             foreach (Suit suit in System.Enum.GetValues(typeof(Suit)))
             {
                 foreach (Rank rank in System.Enum.GetValues(typeof(Rank)))
                 {
-                    Assert.Single(cards, c => c.Suit == suit && c.Rank == rank);
+                    // At least one card with this suit and rank is present (more if bonus variants exist)
+                    Assert.Contains(cards, c => c.Suit == suit && c.Rank == rank);
                 }
             }
+
+            // Verify bonus cards are included in the deck
+            Assert.Contains(cards, c => c is BonusCard);
         }
 
         [Fact]

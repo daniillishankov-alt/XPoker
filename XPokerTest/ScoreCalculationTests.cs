@@ -1,4 +1,5 @@
 using XPoker;
+using XPoker.Enums;
 
 namespace XPokerTest
 {
@@ -23,7 +24,7 @@ namespace XPokerTest
             Assert.Equal(1, eval.CardsInCombo.Count);
 
             var (chips, mult) = eval.GetBaseScore();
-            Assert.Equal(5, chips); // Base chips for High Card
+            Assert.Equal(5, chips); // Base chips for High ICard
             Assert.Equal(1, mult);
         }
 

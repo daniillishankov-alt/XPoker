@@ -1,3 +1,5 @@
+using XPoker.Enums;
+
 namespace XPoker
 {
     // Combines Points (chips) and Multiplier returned when a card scores
@@ -105,6 +107,20 @@ namespace XPoker
                 Rank.King or Rank.Queen or Rank.Jack or Rank.Ten => 10,
                 _ => (int)rank
             };
+        }
+
+        public override bool Equals(object? obj)
+        {
+            if (obj is not Card other)
+            {
+                return false;
+            }
+            return Suit == other.Suit && Rank == other.Rank;
+        }
+
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(Suit, Rank);
         }
     }
 
