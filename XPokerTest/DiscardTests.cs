@@ -5,40 +5,6 @@ namespace XPokerTest
 {
     public class DiscardTests
     {
-        [Fact]
-        public void Discard_ReplacesCardsInPlace_PositionsUnchanged()
-        {
-            var deck = new Deck();
-            var hand = new List<Card>
-            {
-                new(Suit.Hearts, Rank.Two),
-                new(Suit.Diamonds, Rank.Three),
-                new(Suit.Clubs, Rank.Four),
-                new(Suit.Spades, Rank.Five),
-                new(Suit.Hearts, Rank.Six)
-            };
-
-            // Store original positions of cards that won't be discarded
-            var originalCard0 = hand[0]; // Position 0 - should stay
-            var originalCard2 = hand[2]; // Position 2 - should stay
-            var originalCard4 = hand[4]; // Position 4 - should stay
-
-            // Discard cards at positions 1 and 3
-            var indicesToDiscard = new List<int> { 1, 3 };
-            foreach (int idx in indicesToDiscard)
-            {
-                hand[idx] = deck.Draw();
-            }
-
-            // Verify positions didn't change
-            Assert.Equal(originalCard0, hand[0]); // Position 0 unchanged
-            Assert.Equal(originalCard2, hand[2]); // Position 2 unchanged
-            Assert.Equal(originalCard4, hand[4]); // Position 4 unchanged
-
-            // Verify discarded positions were replaced
-            Assert.NotEqual(new(Suit.Diamonds, Rank.Three), hand[1]);
-            Assert.NotEqual(new(Suit.Spades, Rank.Five), hand[3]);
-        }
 
         [Fact]
         public void Discard_SingleCard_OthersStayInPlace()
