@@ -6,7 +6,6 @@
         OnePair,
         TwoPair,
         ThreeOfAKind,
-        LowStraight,
         Straight,
         Flush,
         FullHouse,
