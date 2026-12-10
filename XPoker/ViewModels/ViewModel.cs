@@ -585,13 +585,29 @@ namespace XPoker
                         ? ConsoleColor.Yellow
                         : isInCombo
                             ? ConsoleColor.Cyan
-                            : ConsoleColor.Gray;
+                            : card switch
+                            {
+                                BonusCard => ConsoleColor.DarkYellow,
+                                GlassCard => ConsoleColor.Magenta,
+                                _ => ConsoleColor.Gray
+                            };
+
+                string badge = card switch
+                {
+                    BonusCard => $"+{BonusCard.BonusPoints}",
+                    GlassCard => $"x{GlassCard.MultiplierFactor}",
+                    _ => string.Empty
+                };
+                string suitRow = badge.Length > 0
+                    ? $" {suit} {badge,-3} "
+                    : $"   {suit}   ";
+
 
                 string[] cardArt =
                 {
                     borderTop,
                     $"{borderMid} {rank}{padding}    {borderMid} ",
-                    $"{borderMid}   {suit}   {borderMid} ",
+                    $"{borderMid}{suitRow}{borderMid} ",
                     $"{borderMid}    {padding}{rank} {borderMid} ",
                     borderBot
                 };
@@ -664,7 +680,8 @@ namespace XPoker
                 .Select(t => $"({t.GetChipValue()}🔵)")
                 .Aggregate("  ", (current, chipVal) => current + $"{chipVal.PadLeft(6),-9} ");
             Console.WriteLine(chipsLine);
-            Console.WriteLine("  Legend: Yellow/[SEL] = Selected | Cyan/[CMB] = In Combo | Green/[SEL+CMB] = Both\n");
+            Console.WriteLine("  Legend: Yellow/[SEL] = Selected | Cyan/[CMB] = In Combo | Green/[SEL+CMB] = Both");
+            Console.WriteLine("          DarkYellow/+10 = Bonus card | Magenta/x2 = Glass card\n");
         }
     }
 }
