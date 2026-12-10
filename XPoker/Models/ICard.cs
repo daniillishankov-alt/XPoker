@@ -145,59 +145,17 @@ namespace XPoker
     }
 
     // Glass card doubles the multiplier (2x) when scored
-    public sealed class GlassCard : ICard
+    public sealed class GlassCard : Card
     {
         public const int MultiplierFactor = 2;
 
-        public GlassCard(Suit suit, Rank rank)
+        public GlassCard(Suit suit, Rank rank) : base(suit, rank)
         {
-            Suit = suit;
-            Rank = rank;
-            ChipValue = rank switch
-            {
-                Rank.Ace => 11,
-                Rank.King or Rank.Queen or Rank.Jack or Rank.Ten => 10,
-                _ => (int)rank
-            };
         }
 
-        public Suit Suit { get; set; }
-        public Rank Rank { get; set; }
-        public int ChipValue { get; set; }
-
-        public int GetChipValue()
+        public override Score GetScore()
         {
-            return ChipValue;
-        }
-
-        public Score GetScore()
-        {
-            return new Score(ChipValue, MultiplierFactor);
-        }
-
-        public string GetRankStr()
-        {
-            return Rank switch
-            {
-                Rank.Ace => "A",
-                Rank.King => "K",
-                Rank.Queen => "Q",
-                Rank.Jack => "J",
-                Rank.Ten => "10",
-                _ => ((int)Rank).ToString()
-            };
-        }
-
-        public char GetSuitChar()
-        {
-            return Suit switch
-            {
-                Suit.Hearts => '♥',
-                Suit.Diamonds => '♦',
-                Suit.Clubs => '♣',
-                Suit.Spades => '♠',
-                _ => '?'
-            };
+            return new Score(GetChipValue(), MultiplierFactor);
         }
     }
 }

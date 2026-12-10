@@ -595,7 +595,7 @@ namespace XPoker
                 string badge = card switch
                 {
                     BonusCard => $"+{BonusCard.BonusPoints}",
-                    GlassCard => $"x{GlassCard.MultiplierFactor}",
+                    GlassCard => $"+{GlassCard.MultiplierFactor - 1}m",
                     _ => string.Empty
                 };
                 string suitRow = badge.Length > 0
@@ -681,7 +681,7 @@ namespace XPoker
                 .Aggregate("  ", (current, chipVal) => current + $"{chipVal.PadLeft(6),-9} ");
             Console.WriteLine(chipsLine);
             Console.WriteLine("  Legend: Yellow/[SEL] = Selected | Cyan/[CMB] = In Combo | Green/[SEL+CMB] = Both");
-            Console.WriteLine("          DarkYellow/+10 = Bonus card | Magenta/x2 = Glass card\n");
+            Console.WriteLine("          DarkYellow/+10 = Bonus card | Magenta/+1m = +1 mult in combo\n");
         }
     }
 }

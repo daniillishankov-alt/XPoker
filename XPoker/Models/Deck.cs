@@ -27,6 +27,10 @@ namespace XPoker
             cardList.Add(new BonusCard(Suit.Hearts, Rank.Ace));
             cardList.Add(new BonusCard(Suit.Spades, Rank.King));
 
+            // Glass card gives +1 multiplier when it is part of the played combo
+            cardList.Add(new GlassCard(Suit.Diamonds, Rank.Queen));
+
+
             Shuffle(cardList);
             foreach (var card in cardList)
             {

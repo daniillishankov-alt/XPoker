@@ -28,7 +28,7 @@ namespace XPokerTest
             {
                 var card = deck.Draw();
                 cards.Add(card);
-                if (cards.Count >= 55) // Adjust if you add/remove bonus cards in Deck.Reset()
+                if (cards.Count >= 56) // Adjust if you add/remove bonus cards in Deck.Reset()
                 {
                     break;
                 }
@@ -45,6 +45,7 @@ namespace XPokerTest
 
             // Verify bonus cards are included in the deck
             Assert.Contains(cards, c => c is BonusCard);
+            Assert.Contains(cards, c => c is GlassCard);
         }
 
         [Fact]
