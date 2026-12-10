@@ -16,6 +16,5 @@ namespace XPoker.Enums
         ChipsBonus,      // +X chips to specific hand
         MultiplierBonus, // +X multiplier to specific hand
         CardChips,       // +X chips to cards
-        JokerSlot        // Add extra joker slot
     }
 }

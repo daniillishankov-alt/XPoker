@@ -40,9 +40,6 @@ namespace XPoker
                     case EnhancementType.CardChips:
                         CardChipsBonus += enhancement.Value;
                         break;
-                    case EnhancementType.JokerSlot:
-                        JokerSlots += enhancement.Value;
-                        break;
                     // ChipsBonus and MultiplierBonus require specific hand info (not available here)
                     // These would be better applied during hand evaluation
                 }
