@@ -1,4 +1,5 @@
 ﻿using XPoker.Enums;
+using XPoker.Evaluation;
 
 namespace XPoker
 {
@@ -589,6 +590,7 @@ namespace XPoker
                             {
                                 BonusCard => ConsoleColor.DarkYellow,
                                 GlassCard => ConsoleColor.Magenta,
+                                WildCard => ConsoleColor.DarkRed,
                                 _ => ConsoleColor.Gray
                             };
 
@@ -596,6 +598,7 @@ namespace XPoker
                 {
                     BonusCard => $"+{BonusCard.BonusPoints}",
                     GlassCard => $"+{GlassCard.MultiplierFactor - 1}m",
+                    WildCard => "♠♥♦♣",
                     _ => string.Empty
                 };
                 string suitRow = badge.Length > 0

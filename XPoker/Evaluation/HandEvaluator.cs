@@ -1,58 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using XPoker.Enums;
+﻿using XPoker.Enums;
+using XPoker.Evaluation;
+using XPoker.Evaluation.ECombo;
 
 namespace XPoker
 {
-    public class HandEvaluation
-    {
-        public HandRank Rank { get; set; }
-        public string DisplayName { get; set; } = string.Empty;
-        public List<int> HighCards { get; set; } = new();
-        public List<int> CardsInCombo { get; set; } = new();
-
-        public (int chips, int mult) GetBaseScore()
-        {
-            return Rank switch
-            {
-                HandRank.HighCard => (5, 1),
-                HandRank.OnePair => (10, 2),
-                HandRank.TwoPair => (20, 2),
-                HandRank.ThreeOfAKind => (30, 3),
-                HandRank.Straight => (30, 4),
-                HandRank.Flush => (35, 4),
-                HandRank.FullHouse => (40, 4),
-                HandRank.FourOfAKind => (60, 7),
-                HandRank.StraightFlush => (100, 8),
-                HandRank.RoyalFlush => (100, 10),
-                _ => (5, 1)
-            };
-        }
-
-        public override string ToString()
-        {
-            if (!string.IsNullOrWhiteSpace(DisplayName))
-            {
-                return DisplayName;
-            }
-
-            return Rank switch
-            {
-                HandRank.HighCard => "High Card",
-                HandRank.OnePair => "One Pair",
-                HandRank.TwoPair => "Two Pair",
-                HandRank.ThreeOfAKind => "Three of a Kind",
-                HandRank.Straight => "Straight",
-                HandRank.Flush => "Flush",
-                HandRank.FullHouse => "Full House",
-                HandRank.FourOfAKind => "Four of a Kind",
-                HandRank.StraightFlush => "Straight Flush",
-                HandRank.RoyalFlush => "Royal flush",
-                _ => "UNKNOWN"
-            };
-        }
-    }
+    
 
     public static class HandEvaluator
     {
@@ -167,35 +119,14 @@ namespace XPoker
                 .Select(c => (int)c.Rank)
                 .ToList();
 
-            foreach (IHandType handType in HandTypes)
-            {
-                if (handType.IsMatch(cards))
-                {
-                    return new HandEvaluation
-                    {
-                        Rank = handType.Rank,
-                        DisplayName = handType.Name,
-                        HighCards = highCards,
-                        CardsInCombo = handType.GetContributingCardIndices(cards)
-                    };
-                }
-            }
-
-            int highestIndex = 0;
-            for (int i = 1; i < cards.Count; i++)
-            {
-                if (cards[i].Rank > cards[highestIndex].Rank)
-                {
-                    highestIndex = i;
-                }
-            }
-
+            // HighCardHandType matches any non-empty hand, so a match is always found
+            IHandType handType = HandTypes.First(h => h.IsMatch(cards));
             return new HandEvaluation
             {
-                Rank = HandRank.HighCard,
-                DisplayName = "High Card",
+                Rank = handType.Rank,
+                DisplayName = handType.Name,
                 HighCards = highCards,
-                CardsInCombo = cards.Count > 0 ? [highestIndex] : []
+                CardsInCombo = handType.GetContributingCardIndices(cards)
             };
         }
     }

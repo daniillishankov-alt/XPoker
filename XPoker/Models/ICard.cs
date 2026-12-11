@@ -26,6 +26,9 @@ namespace XPoker
         string GetRankStr();
         char GetSuitChar();
         Score GetScore();
+
+        // Wild cards match every suit when evaluating combos
+        bool IsWild => false;
     }
 
     public class Card : ICard
@@ -63,6 +66,8 @@ namespace XPoker
             set => _chipValue = value;
         }
 
+        public virtual bool IsWild => false;
+
         public virtual int GetChipValue()
         {
             return ChipValue;
@@ -95,6 +100,7 @@ namespace XPoker
                 Suit.Diamonds => '♦',
                 Suit.Clubs => '♣',
                 Suit.Spades => '♠',
+                Suit.Wild => '#',
                 _ => '?'
             };
         }
@@ -157,5 +163,15 @@ namespace XPoker
         {
             return new Score(GetChipValue(), MultiplierFactor);
         }
+    }
+
+    // Wild card counts as every suit when evaluating flushes
+    public sealed class WildCard : Card
+    {
+        public WildCard(Suit suit, Rank rank) : base(suit, rank)
+        {
+        }
+
+        public override bool IsWild => true;
     }
 }

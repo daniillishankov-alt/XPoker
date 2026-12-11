@@ -25,10 +25,13 @@ namespace XPoker
             // Add bonus cards to the deck so special card scoring can be tested in play
             cardList.Add(new BonusCard(Suit.Clubs, Rank.Five));
             cardList.Add(new BonusCard(Suit.Hearts, Rank.Ace));
-            cardList.Add(new BonusCard(Suit.Spades, Rank.King));
+            cardList.Add(new BonusCard(Suit.Spades, Rank.King));    
 
             // Glass card gives +1 multiplier when it is part of the played combo
             cardList.Add(new GlassCard(Suit.Diamonds, Rank.Queen));
+
+            // Wild card can be used as any card to complete a combo
+            cardList.Add(new WildCard(Suit.Clubs, Rank.Two));
 
 
             Shuffle(cardList);

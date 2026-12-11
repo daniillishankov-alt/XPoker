@@ -1,3 +1,4 @@
+using XPoker.Evaluation;
 using XPoker;
 using XPoker.Enums;
 
