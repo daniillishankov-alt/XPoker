@@ -1,4 +1,6 @@
 using XPoker.Enums;
+using XPoker.Models;
+using XPoker.Models.Modified_Cards;
 
 namespace XPoker
 {
@@ -27,8 +29,8 @@ namespace XPoker
             cardList.Add(new BonusCard(Suit.Hearts, Rank.Ace));
             cardList.Add(new BonusCard(Suit.Spades, Rank.King));    
 
-            // Glass card gives +1 multiplier when it is part of the played combo
-            cardList.Add(new GlassCard(Suit.Diamonds, Rank.Queen));
+            // Multiplier card gives +1 multiplier when it is part of the played combo
+            cardList.Add(new MultCard(Suit.Diamonds, Rank.Queen));
 
             // Wild card can be used as any card to complete a combo
             cardList.Add(new WildCard(Suit.Clubs, Rank.Two));

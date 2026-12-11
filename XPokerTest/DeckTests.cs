@@ -1,5 +1,6 @@
 using XPoker;
 using XPoker.Enums;
+using XPoker.Models;
 
 namespace XPokerTest
 {
@@ -45,7 +46,7 @@ namespace XPokerTest
 
             // Verify bonus cards are included in the deck
             Assert.Contains(cards, c => c is BonusCard);
-            Assert.Contains(cards, c => c is GlassCard);
+            Assert.Contains(cards, c => c is MultCard);
         }
 
         [Fact]

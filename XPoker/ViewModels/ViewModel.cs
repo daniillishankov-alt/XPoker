@@ -1,5 +1,6 @@
 ﻿using XPoker.Enums;
 using XPoker.Evaluation;
+using XPoker.Models;
 
 namespace XPoker
 {
@@ -589,7 +590,7 @@ namespace XPoker
                             : card switch
                             {
                                 BonusCard => ConsoleColor.DarkYellow,
-                                GlassCard => ConsoleColor.Magenta,
+                                MultCard => ConsoleColor.Magenta,
                                 WildCard => ConsoleColor.DarkRed,
                                 _ => ConsoleColor.Gray
                             };
@@ -597,7 +598,7 @@ namespace XPoker
                 string badge = card switch
                 {
                     BonusCard => $"+{BonusCard.BonusPoints}",
-                    GlassCard => $"+{GlassCard.MultiplierFactor - 1}m",
+                    MultCard => $"+{MultCard.MultiplierFactor - 1}m",
                     WildCard => "♠♥♦♣",
                     _ => string.Empty
                 };

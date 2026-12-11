@@ -1,6 +1,7 @@
 using XPoker.Evaluation;
 using XPoker;
 using XPoker.Enums;
+using XPoker.Models;
 
 namespace XPokerTest
 {
@@ -183,7 +184,7 @@ namespace XPokerTest
             {
                 new Card(Suit.Hearts, Rank.Ten),
                 new Card(Suit.Hearts, Rank.Jack),
-                new GlassCard(Suit.Hearts, Rank.Queen),
+                new MultCard(Suit.Hearts, Rank.Queen),
                 new Card(Suit.Hearts, Rank.King),
                 new Card(Suit.Hearts, Rank.Ace)
             };

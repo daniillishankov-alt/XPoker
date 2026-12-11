@@ -1,5 +1,6 @@
 using XPoker;
 using XPoker.Enums;
+using XPoker.Models;
 
 namespace XPokerTest
 {
@@ -71,7 +72,7 @@ namespace XPokerTest
         [Fact]
         public void GlassCard_GetScore_DoublesMultiplier()
         {
-            ICard glassCard = new GlassCard(Suit.Hearts, Rank.Queen);
+            ICard glassCard = new MultCard(Suit.Hearts, Rank.Queen);
             Score score = glassCard.GetScore();
 
             Assert.Equal(10, score.Points);

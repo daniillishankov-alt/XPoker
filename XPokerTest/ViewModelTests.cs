@@ -2,6 +2,7 @@ using XPoker.Evaluation;
 using System.Reflection;
 using XPoker;
 using XPoker.Enums;
+using XPoker.Models;
 
 namespace XPokerTest
 {

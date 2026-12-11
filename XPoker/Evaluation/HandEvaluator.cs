@@ -1,6 +1,7 @@
 ﻿using XPoker.Enums;
 using XPoker.Evaluation;
 using XPoker.Evaluation.ECombo;
+using XPoker.Models;
 
 namespace XPoker
 {
