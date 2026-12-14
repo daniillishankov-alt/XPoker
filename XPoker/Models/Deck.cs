@@ -17,6 +17,11 @@ namespace XPoker.Models
 
             foreach (Suit suit in Enum.GetValues(typeof(Suit)))
             {
+                if (suit == Suit.Wild)
+                {
+                    continue;
+                }
+
                 foreach (Rank rank in Enum.GetValues(typeof(Rank)))
                 {
                     cardList.Add(new Card(suit, rank));
@@ -31,8 +36,8 @@ namespace XPoker.Models
             // Multiplier card gives +1 multiplier when it is part of the played combo
             cardList.Add(new MultCard(Suit.Diamonds, Rank.Queen));
 
-            // Wild card can be used as any card to complete a combo
-            cardList.Add(new WildCard(Suit.Clubs, Rank.Two));
+            // Wild card has the Wild suit and fits any suit in flush combos
+            cardList.Add(new WildCard(Rank.Two));
 
 
             Shuffle(cardList);
