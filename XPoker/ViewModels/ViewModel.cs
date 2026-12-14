@@ -595,6 +595,7 @@ namespace XPoker.ViewModels
                                 BonusCard => ConsoleColor.DarkYellow,
                                 MultCard => ConsoleColor.Magenta,
                                 WildCard => ConsoleColor.DarkRed,
+                                GlassCard => ConsoleColor.DarkCyan,
                                 _ => ConsoleColor.Gray
                             };
 
@@ -602,7 +603,8 @@ namespace XPoker.ViewModels
                 {
                     BonusCard => $"+{BonusCard.BonusPoints}",
                     MultCard => $"+{MultCard.MultiplierFactor - 1}m",
-                    WildCard => "♠♥♦♣",
+                    GlassCard => $"×{GlassCard.ComboMultiplierFactor}",
+                    WildCard => "",
                     _ => string.Empty
                 };
                 string suitRow = badge.Length > 0

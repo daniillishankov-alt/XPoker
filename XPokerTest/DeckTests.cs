@@ -29,7 +29,7 @@ namespace XPokerTest
             {
                 var card = deck.Draw();
                 cards.Add(card);
-                if (cards.Count >= 57) // Adjust if you add/remove bonus cards in Deck.Reset()
+                if (cards.Count >= 60) // Adjust if you add/remove bonus cards in Deck.Reset()
                 {
                     break;
                 }

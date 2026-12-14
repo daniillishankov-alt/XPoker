@@ -31,13 +31,18 @@ namespace XPoker.Models
             // Add bonus cards to the deck so special card scoring can be tested in play
             cardList.Add(new BonusCard(Suit.Clubs, Rank.Five));
             cardList.Add(new BonusCard(Suit.Hearts, Rank.Ace));
-            cardList.Add(new BonusCard(Suit.Spades, Rank.King));    
+            cardList.Add(new BonusCard(Suit.Spades, Rank.Nine));    
 
             // Multiplier card gives +1 multiplier when it is part of the played combo
             cardList.Add(new MultCard(Suit.Diamonds, Rank.Queen));
 
             // Wild card has the Wild suit and fits any suit in flush combos
-            cardList.Add(new WildCard(Rank.Two));
+            cardList.Add(new WildCard(Rank.Six));
+            cardList.Add(new WildCard(Rank.Seven));
+
+            // Glass card has a 20% chance to double a combo multiplier when it is part of the played combo
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Ace));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
 
 
             Shuffle(cardList);

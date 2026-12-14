@@ -16,13 +16,13 @@ namespace XPoker.UI
         public static void DrawBox(string line1, string? line2 = null, string? line3 = null)
         {
             Console.WriteLine($"  {TOP_LEFT}{new string(HORIZONTAL, BOX_WIDTH - 4)}{TOP_RIGHT}");
-            Console.WriteLine($"  {VERTICAL} {line1.PadRight(BOX_WIDTH - 4)} {VERTICAL}");
+            Console.WriteLine($"  {VERTICAL} {line1,-(BOX_WIDTH - 4)} {VERTICAL}");
             
             if (line2 != null)
-                Console.WriteLine($"  {VERTICAL} {line2.PadRight(BOX_WIDTH - 4)} {VERTICAL}");
+                Console.WriteLine($"  {VERTICAL} {line2,-(BOX_WIDTH - 4)} {VERTICAL}");
             
             if (line3 != null)
-                Console.WriteLine($"  {VERTICAL} {line3.PadRight(BOX_WIDTH - 4)} {VERTICAL}");
+                Console.WriteLine($"  {VERTICAL} {line3,-(BOX_WIDTH - 4)} {VERTICAL}");
             
             Console.WriteLine($"  {BOTTOM_LEFT}{new string(HORIZONTAL, BOX_WIDTH - 4)}{BOTTOM_RIGHT}");
         }
