@@ -251,7 +251,6 @@ namespace XPoker.ViewModels
                 .Aggregate("  ", (current, chipVal) => current + $"{chipVal.PadLeft(6),-9} ");
             Console.WriteLine(chipsLine);
             Console.WriteLine("  Legend: Yellow/[SEL] = Selected | Cyan/[CMB] = In Combo | Green/[SEL+CMB] = Both");
-            Console.WriteLine("          DarkYellow/+10 = Bonus card | Magenta/+1m = +1 mult in combo\n");
         }
     }
 }

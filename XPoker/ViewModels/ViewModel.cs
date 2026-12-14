@@ -1,6 +1,4 @@
 using XPoker.Enums;
-using XPoker.Enums;
-using XPoker.Enums;
 using XPoker.Evaluation;
 using XPoker.Models;
 
@@ -168,7 +166,7 @@ namespace XPoker.ViewModels
             {
                 Console.Write("\n  Choice (n): ");
                 string nextChoice = (Console.ReadLine() ?? string.Empty).Trim().ToLower();
-                if (nextChoice == "n")
+                if (nextChoice == "n" || nextChoice == "т")
                 {
                     NextRound();
                 }
@@ -180,7 +178,7 @@ namespace XPoker.ViewModels
                 Console.Write("\n  Choice: ");
                 string raw = (Console.ReadLine() ?? string.Empty).Trim().ToLower();
 
-                if (raw == "s")
+                if (raw == "s" || raw == "ы")
                 {
                     BeginRoundPlay();
                     return;

@@ -9,7 +9,7 @@ namespace XPoker.ViewModels
             if (string.IsNullOrWhiteSpace(input) || maxCount <= 0)
                 return indices;
 
-            foreach (string part in input.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (string part in input.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries))
             {
                 if (!int.TryParse(part, out int number) || number < 1 || number > maxCount)
                     continue;

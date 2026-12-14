@@ -26,8 +26,8 @@ namespace XPoker.ViewModels
                 }
             }
 
-            int handBonusChips = model.HandChipsBonus.TryGetValue(eval.Rank, out int hChips) ? hChips : 0;
-            int multBonus = model.HandMultiplierBonus.TryGetValue(eval.Rank, out int mBonus) ? mBonus : 0;
+            int handBonusChips = model.HandChipsBonus.GetValueOrDefault(eval.Rank, 0);
+            int multBonus = model.HandMultiplierBonus.GetValueOrDefault(eval.Rank, 0);
 
             int totalChips = baseScore.chips + cardChips + handBonusChips;
             int totalMult = (baseScore.mult + multBonus + cardMultBonus) * comboMultFactor;
