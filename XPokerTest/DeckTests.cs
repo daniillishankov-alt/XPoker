@@ -24,19 +24,20 @@ namespace XPokerTest
             var deck = new Deck();
             var cards = new List<ICard>();
 
-            // Draw all cards in a full deck cycle (52 base cards + bonus cards)
-            while (true)
+            // Draw a full deck cycle: 52 base cards + 9 special cards (3 Bonus, 1 Mult, 2 Wild, 2 Glass)
+            const int fullDeckSize = 52 + 9;
+            for (int i = 0; i < fullDeckSize; i++)
             {
-                var card = deck.Draw();
-                cards.Add(card);
-                if (cards.Count >= 60) // Adjust if you add/remove bonus cards in Deck.Reset()
-                {
-                    break;
-                }
+                cards.Add(deck.Draw());
             }
 
             foreach (Suit suit in System.Enum.GetValues(typeof(Suit)))
             {
+                if (suit == Suit.Wild)
+                {
+                    continue; // Wild suit is used only by WildCard
+                }
+
                 foreach (Rank rank in System.Enum.GetValues(typeof(Rank)))
                 {
                     // At least one card with this suit and rank is present (more if bonus variants exist)
@@ -47,6 +48,7 @@ namespace XPokerTest
             // Verify bonus cards are included in the deck
             Assert.Contains(cards, c => c is BonusCard);
             Assert.Contains(cards, c => c is MultCard);
+
         }
 
         [Fact]

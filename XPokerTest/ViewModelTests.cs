@@ -394,5 +394,84 @@ namespace XPokerTest
             Assert.Equal(expectedScore, vm.Score);
             Assert.Empty(vm.SelectedCardIndices);
         }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(4)]
+        [InlineData(-1)]
+        public void BuyShopItem_InvalidIndex_SetsErrorAndKeepsMoney(int index)
+        {
+            GameSession session = new() { Money = 100 };
+            ViewModel vm = new(session);
+            vm.StartRound();
+
+            vm.BuyShopItem(index);
+
+            Assert.Contains("Invalid item", vm.StatusMessage);
+            Assert.Equal(100, vm.Money);
+            Assert.Equal(3, vm.ShopItems.Count);
+        }
+
+        [Fact]
+        public void DiscardCards_InvalidInput_DoesNotConsumeDiscard()
+        {
+            ViewModel vm = new(new GameSession { CurrentRound = 1, Money = 100 });
+            vm.BeginRoundPlay();
+            int discards = vm.DiscardsLeft;
+
+            vm.DiscardCards("abc 99");
+
+            Assert.Equal(discards, vm.DiscardsLeft);
+            Assert.Contains("No valid card numbers", vm.StatusMessage);
+        }
+
+        [Fact]
+        public void SelectCards_InvalidInput_KeepsSelectionAndSetsError()
+        {
+            ViewModel vm = new(new GameSession { CurrentRound = 1, Money = 100 });
+            vm.BeginRoundPlay();
+            vm.SelectCards("1 2");
+
+            vm.SelectCards("x 99");
+
+            Assert.Equal(new List<int> { 0, 1 }, vm.SelectedCardIndices);
+            Assert.Contains("No valid card numbers", vm.StatusMessage);
+        }
+
+        [Fact]
+        public void ComboHandIndices_AreWithinHandBounds()
+        {
+            ViewModel vm = new(new GameSession { CurrentRound = 1, Money = 100 });
+            vm.BeginRoundPlay();
+
+            Assert.All(vm.ComboHandIndices, i => Assert.InRange(i, 0, vm.CurrentHand.Count - 1));
+        }
+
+        [Fact]
+        public void QuitRound_DeactivatesHand()
+        {
+            ViewModel vm = new(new GameSession { CurrentRound = 1, Money = 100 });
+            vm.BeginRoundPlay();
+            Assert.True(vm.IsHandActive);
+
+            vm.QuitRound();
+
+            Assert.False(vm.IsHandActive);
+            Assert.True(vm.IsRoundFinished);
+        }
+
+        [Fact]
+        public void NextRound_WhenRoundNotWon_DoesNotAdvanceRound()
+        {
+            ViewModel vm = new(new GameSession { CurrentRound = 1, Money = 100 });
+            vm.BeginRoundPlay();
+            vm.QuitRound();
+
+            vm.NextRound();
+
+            Assert.Equal(1, vm.CurrentRound);
+            Assert.Equal(100 + GameConstants.ROUND_BONUS, vm.Money);
+        }
+
     }
 }

@@ -1,7 +1,10 @@
-﻿using XPoker.Enums;
+using XPoker.Enums;
+using XPoker.Enums;
+using XPoker.Enums;
 using XPoker.Evaluation;
 using XPoker.Models;
-using XPoker.Models.Modified_Cards;
+
+
 
 namespace XPoker.ViewModels
 {
@@ -12,6 +15,9 @@ namespace XPoker.ViewModels
         private readonly GameSession _model;
         private readonly Shop _shop;
         private readonly Deck _deck;
+
+        private bool _isHandActive;
+        private bool _roundFinished;
 
         public ViewModel(GameSession? model = null, Shop? shop = null, Deck? deck = null)
         {
@@ -46,11 +52,10 @@ namespace XPoker.ViewModels
         public bool IsGameOver { get; private set; }
         public bool IsRoundWon { get; private set; }
         public bool IsGameWon { get; private set; }
+        public bool IsHandActive => _isHandActive;
+        public bool IsRoundFinished => _roundFinished;
 
-        private bool _isHandActive;
-        private bool _roundFinished;
-
-        // Returns the cards currently targeted for evaluation/play (up to 5 selected cards, or full hand if none selected)
+        // Returns the cards currently targeted for evaluation/play (selected cards, or full hand if none selected)
         private List<ICard> GetActiveCardsForPlay()
         {
             if (SelectedCardIndices.Count == 0)
@@ -86,40 +91,53 @@ namespace XPoker.ViewModels
             IsGameWon = CurrentRound > GameConstants.MAX_ROUNDS;
             IsGameOver = IsGameWon || (_roundFinished && !IsRoundWon && CurrentRound <= GameConstants.MAX_ROUNDS);
 
+            UpdateEvaluation();
+        }
+
+        private void UpdateEvaluation()
+        {
             ComboHandIndices.Clear();
             List<ICard> activeCards = GetActiveCardsForPlay();
-            if (activeCards.Count > 0)
-            {
-                List<Card> evalCards = activeCards.OfType<Card>().ToList();
-                HandEvaluation eval = HandEvaluator.Evaluate(evalCards);
-                eval.CardsInCombo ??= new List<int>();
-                CurrentEvaluation = eval;
-                BaseScore = eval.GetBaseScore();
-                PredictedScore = CalculateBreakdown(eval, BaseScore, activeCards).FinalScore;
-
-                // Map combo indices from activeCards back to indices in CurrentHand
-                if (SelectedCardIndices.Count == 0)
-                {
-                    ComboHandIndices = eval.CardsInCombo
-                        .Where(idx => idx >= 0 && idx < CurrentHand.Count)
-                        .Distinct()
-                        .ToList();
-                }
-                else
-                {
-                    ComboHandIndices = eval.CardsInCombo
-                        .Where(subIdx => subIdx >= 0 && subIdx < SelectedCardIndices.Count)
-                        .Select(subIdx => SelectedCardIndices[subIdx])
-                        .Distinct()
-                        .ToList();
-                }
-            }
-            else
+            if (activeCards.Count == 0)
             {
                 CurrentEvaluation = null;
                 BaseScore = (0, 0);
                 PredictedScore = 0;
+                return;
             }
+
+            HandEvaluation eval = HandEvaluator.Evaluate(activeCards.OfType<Card>().ToList());
+            eval.CardsInCombo ??= new List<int>();
+            CurrentEvaluation = eval;
+            BaseScore = eval.GetBaseScore();
+            PredictedScore = CalculateBreakdown(eval, BaseScore, activeCards).FinalScore;
+
+            // Map combo indices from activeCards back to indices in CurrentHand
+            if (SelectedCardIndices.Count == 0)
+            {
+                ComboHandIndices = eval.CardsInCombo
+                    .Where(idx => idx >= 0 && idx < CurrentHand.Count)
+                    .Distinct()
+                    .ToList();
+            }
+            else
+            {
+                ComboHandIndices = eval.CardsInCombo
+                    .Where(subIdx => subIdx >= 0 && subIdx < SelectedCardIndices.Count)
+                    .Select(subIdx => SelectedCardIndices[subIdx])
+                    .Distinct()
+                    .ToList();
+            }
+        }
+
+        private void ResetRoundState()
+        {
+            SelectedCardIndices.Clear();
+            ComboHandIndices.Clear();
+            LastScoreBreakdown = null;
+            StatusMessage = string.Empty;
+            _roundFinished = false;
+            IsRoundWon = false;
         }
 
         // Main game loop: renders the current state, then handles user input
@@ -135,100 +153,7 @@ namespace XPoker.ViewModels
             }
         }
 
-        // Clears the console and renders the current game state
-        public void Render()
-        {
-            Console.Clear();
-
-            if (IsGameOver)
-            {
-                DrawHeader("🎮 GAME OVER 🎮");
-                if (IsGameWon)
-                {
-                    Console.ForegroundColor = ConsoleColor.Green;
-                    Console.WriteLine("\n  🏆 VICTORY! You defeated all rounds!");
-                    Console.WriteLine($"  Final Money: {Money}💰");
-                }
-                else
-                {
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine("\n  💀 DEFEAT! You couldn't complete all rounds.");
-                    Console.WriteLine($"  Score: {Score} / {TargetScore}");
-                }
-                Console.ResetColor();
-                Console.WriteLine("\n  Thanks for playing!");
-                return;
-            }
-
-            if (_roundFinished && IsRoundWon)
-            {
-                DrawHeader("🏆 ROUND CLEARED 🏆");
-                Console.WriteLine($"\n  You defeated round {CurrentRound}!");
-                Console.WriteLine($"  Final Score: {Score}");
-                Console.WriteLine($"  Money Earned: {GameConstants.ROUND_COMPLETION_MONEY}💰");
-                Console.WriteLine("\n  [n] Next round");
-                return;
-            }
-
-            if (!_isHandActive)
-            {
-                DrawHeader($"⚔️  ROUND {CurrentRound} ⚔️");
-                Console.WriteLine($"\n  Target Score: {TargetScore} 🎯");
-                Console.WriteLine($"  Current Money: {Money}💰");
-                Console.WriteLine($"  Applied Enhancements: {AppliedEnhancementsText}");
-
-                if (ShopItems.Count > 0)
-                {
-                    Console.WriteLine("\n  🛒 SHOP:");
-                    for (int i = 0; i < ShopItems.Count; i++)
-                    {
-                        string affordability = ShopItems[i].Cost <= Money ? "✅" : "❌";
-                        Console.WriteLine($"  [{i + 1}] {ShopItems[i]} {affordability}");
-                    }
-                }
-
-                if (!string.IsNullOrEmpty(StatusMessage))
-                {
-                    Console.WriteLine($"\n  {StatusMessage}");
-                }
-
-                Console.WriteLine("\n  [1..3] Buy item | [s] Start round");
-                return;
-            }
-
-            DrawHeader($"🎰 Hand {HandNumber} / {GameConstants.HANDS_PER_ROUND} (Round {CurrentRound})");
-
-            Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.WriteLine($"  🎯 Score Needed: {ScoreNeeded}\n");
-            Console.WriteLine($"  💰 Round Score: {Score} / {TargetScore}");
-            Console.ResetColor();
-            Console.WriteLine($"  Hands left: {HandsLeft} | Discards: {DiscardsLeft} | Money: {Money}💰\n");
-
-            DrawCards(CurrentHand, SelectedCardIndices, ComboHandIndices);
-
-            string selectedLabel = SelectedCardIndices.Count > 0
-                ? string.Join(", ", SelectedCardIndices.Select(i => i + 1))
-                : $"All (up to {MaxSelectedCards} selectable)";
-
-            Console.WriteLine("  ┌────────────────────────────────────────────────────────┐");
-            Console.WriteLine($"  │ Selected: {selectedLabel,-45}");
-            Console.WriteLine($"  │ Combo: {CurrentEvaluation,-42}");
-            Console.WriteLine($"  │ Base: {BaseScore.chips} chips x {BaseScore.mult} mult");
-            Console.WriteLine($"  │ Predicted Score: {PredictedScore}🎯{"",-27}");
-            Console.WriteLine("  └────────────────────────────────────────────────────────┘\n");
-
-            if (LastScoreBreakdown != null)
-            {
-                Console.WriteLine($"  Last Hand: {LastScoreBreakdown.FinalScore} pts ({LastScoreBreakdown.TotalChips} chips × {LastScoreBreakdown.TotalMultiplier} mult)");
-            }
-
-            if (!string.IsNullOrEmpty(StatusMessage))
-            {
-                Console.WriteLine($"  {StatusMessage}");
-            }
-
-            Console.WriteLine("\n  [s] Select cards (1..5) | [p] Play hand | [d] Discard | [q] Quit round");
-        }
+        public void Render() => GameRenderer.Render(this);
 
         // Reads keyboard input and dispatches corresponding ViewModel actions
         public void HandleUserInput()
@@ -283,8 +208,7 @@ namespace XPoker.ViewModels
             {
                 case "s":
                     Console.Write($"  Card numbers to play (1..{CurrentHand.Count}, max {MaxSelectedCards}, empty to clear): ");
-                    string selectInput = Console.ReadLine() ?? string.Empty;
-                    SelectCards(selectInput);
+                    SelectCards(Console.ReadLine() ?? string.Empty);
                     break;
 
                 case "p":
@@ -293,8 +217,7 @@ namespace XPoker.ViewModels
 
                 case "d":
                     Console.Write("  Card numbers to discard (1 2 3): ");
-                    string discardInput = Console.ReadLine() ?? string.Empty;
-                    DiscardCards(discardInput);
+                    DiscardCards(Console.ReadLine() ?? string.Empty);
                     break;
 
                 case "q":
@@ -306,13 +229,8 @@ namespace XPoker.ViewModels
         // User actions exposed as ViewModel methods
         public void StartRound()
         {
-            _roundFinished = false;
-            IsRoundWon = false;
+            ResetRoundState();
             _isHandActive = false;
-            SelectedCardIndices.Clear();
-            ComboHandIndices.Clear();
-            LastScoreBreakdown = null;
-            StatusMessage = string.Empty;
             ShopItems = _shop.GetRandomShop(3);
             RetrieveData();
         }
@@ -349,13 +267,8 @@ namespace XPoker.ViewModels
         {
             _model.ResetForNewRound();
             HandNumber = 1;
-            _roundFinished = false;
-            IsRoundWon = false;
+            ResetRoundState();
             _isHandActive = true;
-            SelectedCardIndices.Clear();
-            ComboHandIndices.Clear();
-            LastScoreBreakdown = null;
-            StatusMessage = string.Empty;
             DealHand();
             RetrieveData();
         }
@@ -386,7 +299,7 @@ namespace XPoker.ViewModels
                 return;
             }
 
-            List<int> parsed = ParseIndices(selectionInput, CurrentHand.Count);
+            List<int> parsed = InputParser.ParseIndices(selectionInput, CurrentHand.Count);
             if (parsed.Count == 0)
             {
                 StatusMessage = "❌ No valid card numbers selected.";
@@ -413,7 +326,7 @@ namespace XPoker.ViewModels
                 return;
             }
 
-            List<int> indices = ParseIndices(discardInput, CurrentHand.Count);
+            List<int> indices = InputParser.ParseIndices(discardInput, CurrentHand.Count);
             if (indices.Count == 0)
             {
                 StatusMessage = "❌ No valid card numbers selected.";
@@ -422,10 +335,7 @@ namespace XPoker.ViewModels
 
             foreach (int idx in indices)
             {
-                if (idx >= 0 && idx < CurrentHand.Count)
-                {
-                    CurrentHand[idx] = _deck.Draw();
-                }
+                CurrentHand[idx] = _deck.Draw();
             }
 
             SelectedCardIndices.Clear();
@@ -497,200 +407,7 @@ namespace XPoker.ViewModels
             }
         }
 
-        // Calculates score breakdown using each combo card's Score (Points and Multiplier)
         private UI.ScoreBreakdown CalculateBreakdown(HandEvaluation eval, (int chips, int mult) baseScore, List<ICard> cards)
-        {
-            eval.CardsInCombo ??= new List<int>();
-
-            int cardChips = 0;
-            int cardMultBonus = 0;
-            int comboMultFactor = 1;
-
-            foreach (int idx in eval.CardsInCombo.Where(i => i >= 0 && i < cards.Count).Distinct())
-            {
-                Score cardScore = cards[idx].GetScore();
-                cardChips += cardScore.Points;
-                comboMultFactor *= cardScore.ComboMultiplierFactor;
-
-                if (cardScore.Multiplier > 1)
-                {
-                    cardMultBonus += cardScore.Multiplier - 1;
-                }
-            }
-
-            int handBonusChips = _model.HandChipsBonus.TryGetValue(eval.Rank, out int hChips) ? hChips : 0;
-            int multBonus = _model.HandMultiplierBonus.TryGetValue(eval.Rank, out int mBonus) ? mBonus : 0;
-
-            int totalChips = baseScore.chips + cardChips + handBonusChips;
-            int totalMult = (baseScore.mult + multBonus + cardMultBonus) * comboMultFactor;
-
-            return new UI.ScoreBreakdown
-            {
-                BaseChips = baseScore.chips,
-                CardChipsInCombo = cardChips,
-                TotalChips = totalChips,
-                BaseMultiplier = baseScore.mult,
-                TotalMultiplier = totalMult,
-                CardsInComboCount = eval.CardsInCombo.Count,
-                FinalScore = totalChips * totalMult
-            };
-        }
-
-        private static List<int> ParseIndices(string input, int maxCount)
-        {
-            List<int> indices = new();
-            if (string.IsNullOrWhiteSpace(input) || maxCount <= 0)
-                return indices;
-
-            foreach (string part in input.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
-            {
-                if (!int.TryParse(part, out int number) || number < 1 || number > maxCount)
-                    continue;
-
-                int index = number - 1;
-                if (!indices.Contains(index))
-                    indices.Add(index);
-            }
-
-            return indices;
-        }
-
-        private static void DrawHeader(string title)
-        {
-            Console.ForegroundColor = ConsoleColor.DarkMagenta;
-            Console.WriteLine("==========================================================");
-            Console.WriteLine($"  {title}");
-            Console.WriteLine("==========================================================");
-            Console.ResetColor();
-        }
-
-        // Renders ASCII cards with distinct colors and tags for selected cards ([SEL]) and combo cards ([CMB])
-        private static void DrawCards(List<ICard> hand, List<int> selectedIndices, List<int> comboIndices)
-        {
-            string[] topLines = new string[5];
-
-            for (int i = 0; i < hand.Count; i++)
-            {
-                ICard card = hand[i];
-                string rank = card.GetRankStr();
-                char suit = card.GetSuitChar();
-                string padding = rank.Length == 1 ? " " : string.Empty;
-
-                bool isSelected = selectedIndices.Contains(i);
-                bool isInCombo = comboIndices.Contains(i);
-
-                // Use distinct border style and color per card role
-                string borderTop = isSelected ? "╔═══════╗ " : isInCombo ? "╭───────╮ " : "┌───────┐ ";
-                string borderMid = isSelected ? "║" : isInCombo ? "│" : "│";
-                string borderBot = isSelected ? "╚═══════╝ " : isInCombo ? "╰───────╯ " : "└───────┘ ";
-
-                ConsoleColor cardColor = (isSelected && isInCombo)
-                    ? ConsoleColor.Green
-                    : isSelected
-                        ? ConsoleColor.Yellow
-                        : isInCombo
-                            ? ConsoleColor.Cyan
-                            : card switch
-                            {
-                                BonusCard => ConsoleColor.DarkYellow,
-                                MultCard => ConsoleColor.Magenta,
-                                WildCard => ConsoleColor.DarkRed,
-                                GlassCard => ConsoleColor.DarkCyan,
-                                _ => ConsoleColor.Gray
-                            };
-
-                string badge = card switch
-                {
-                    BonusCard => $"+{BonusCard.BonusPoints}",
-                    MultCard => $"+{MultCard.MultiplierFactor - 1}m",
-                    GlassCard => $"×{GlassCard.ComboMultiplierFactor}",
-                    WildCard => "",
-                    _ => string.Empty
-                };
-                string suitRow = badge.Length > 0
-                    ? $" {suit} {badge,-3} "
-                    : $"   {suit}   ";
-
-
-                string[] cardArt =
-                {
-                    borderTop,
-                    $"{borderMid} {rank}{padding}    {borderMid} ",
-                    $"{borderMid}{suitRow}{borderMid} ",
-                    $"{borderMid}    {padding}{rank} {borderMid} ",
-                    borderBot
-                };
-
-                for (int row = 0; row < 5; row++)
-                {
-                    topLines[row] += $"<c:{(int)cardColor}>{cardArt[row]}";
-                }
-            }
-
-            for (int row = 0; row < 5; row++)
-            {
-                Console.Write("  ");
-                foreach (string segment in topLines[row].Split("<c:", StringSplitOptions.RemoveEmptyEntries))
-                {
-                    int sep = segment.IndexOf('>');
-                    ConsoleColor color = (ConsoleColor)int.Parse(segment[..sep]);
-                    string text = segment[(sep + 1)..];
-                    Console.ForegroundColor = color;
-                    Console.Write(text);
-                }
-                Console.ResetColor();
-                Console.WriteLine();
-            }
-
-            // Slot numbers line
-            Console.Write("  ");
-            for (int i = 0; i < hand.Count; i++)
-            {
-                Console.Write($"   [{i + 1}]    ");
-            }
-            Console.WriteLine();
-
-            // Role markers line: [SEL+CMB], [SEL], or [CMB]
-            bool anyMarker = selectedIndices.Count > 0 || comboIndices.Count > 0;
-            if (anyMarker)
-            {
-                Console.Write("  ");
-                for (int i = 0; i < hand.Count; i++)
-                {
-                    bool isSelected = selectedIndices.Contains(i);
-                    bool isInCombo = comboIndices.Contains(i);
-
-                    if (isSelected && isInCombo)
-                    {
-                        Console.ForegroundColor = ConsoleColor.Green;
-                        Console.Write("[SEL+CMB]");
-                    }
-                    else if (isSelected)
-                    {
-                        Console.ForegroundColor = ConsoleColor.Yellow;
-                        Console.Write("  [SEL]  ");
-                    }
-                    else if (isInCombo)
-                    {
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.Write("  [CMB]  ");
-                    }
-                    else
-                    {
-                        Console.Write("           ");
-                    }
-                    Console.ResetColor();
-                }
-                Console.WriteLine();
-            }
-
-            // Chip values line
-            string chipsLine = hand
-                .Select(t => $"({t.GetChipValue()}🔵)")
-                .Aggregate("  ", (current, chipVal) => current + $"{chipVal.PadLeft(6),-9} ");
-            Console.WriteLine(chipsLine);
-            Console.WriteLine("  Legend: Yellow/[SEL] = Selected | Cyan/[CMB] = In Combo | Green/[SEL+CMB] = Both");
-            Console.WriteLine("          DarkYellow/+10 = Bonus card | Magenta/+1m = +1 mult in combo\n");
-        }
+            => ScoreCalculator.Calculate(_model, eval, baseScore, cards);
     }
 }
