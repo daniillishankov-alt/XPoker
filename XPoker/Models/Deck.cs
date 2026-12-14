@@ -1,8 +1,7 @@
 using XPoker.Enums;
-using XPoker.Models;
 using XPoker.Models.Modified_Cards;
 
-namespace XPoker
+namespace XPoker.Models
 {
     public class Deck
     {

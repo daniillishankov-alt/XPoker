@@ -1,8 +1,9 @@
 ﻿using XPoker.Enums;
 using XPoker.Evaluation;
 using XPoker.Models;
+using XPoker.Models.Modified_Cards;
 
-namespace XPoker
+namespace XPoker.ViewModels
 {
     public class ViewModel
     {
@@ -503,11 +504,13 @@ namespace XPoker
 
             int cardChips = 0;
             int cardMultBonus = 0;
+            int comboMultFactor = 1;
 
             foreach (int idx in eval.CardsInCombo.Where(i => i >= 0 && i < cards.Count).Distinct())
             {
                 Score cardScore = cards[idx].GetScore();
                 cardChips += cardScore.Points;
+                comboMultFactor *= cardScore.ComboMultiplierFactor;
 
                 if (cardScore.Multiplier > 1)
                 {
@@ -519,7 +522,7 @@ namespace XPoker
             int multBonus = _model.HandMultiplierBonus.TryGetValue(eval.Rank, out int mBonus) ? mBonus : 0;
 
             int totalChips = baseScore.chips + cardChips + handBonusChips;
-            int totalMult = baseScore.mult + multBonus + cardMultBonus;
+            int totalMult = (baseScore.mult + multBonus + cardMultBonus) * comboMultFactor;
 
             return new UI.ScoreBreakdown
             {

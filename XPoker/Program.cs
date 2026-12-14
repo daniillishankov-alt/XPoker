@@ -1,4 +1,6 @@
-﻿namespace XPoker
+﻿using XPoker.ViewModels;
+
+namespace XPoker
 {
     /// Game constants for easy configuration
     public static class GameConstants

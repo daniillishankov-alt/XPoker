@@ -3,6 +3,7 @@ using System.Reflection;
 using XPoker;
 using XPoker.Enums;
 using XPoker.Models;
+using XPoker.ViewModels;
 
 namespace XPokerTest
 {

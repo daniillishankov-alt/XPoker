@@ -3,13 +3,9 @@
 namespace XPoker.Models.Modified_Cards
 {
     // Bonus card grants +10 extra points over the base card value when scored
-    public sealed class BonusCard : Card
+    public sealed class BonusCard(Suit suit, Rank rank) : Card(suit, rank)
     {
         public const int BonusPoints = 10;
-
-        public BonusCard(Suit suit, Rank rank) : base(suit, rank)
-        {
-        }
 
         public override int GetChipValue()
         {

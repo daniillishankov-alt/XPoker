@@ -2,18 +2,11 @@
 
 namespace XPoker.Models
 {
-    public class Card : ICard
+    public class Card(Suit suit, Rank rank) : ICard
     {
-        private Suit _suit;
-        private Rank _rank;
-        private int _chipValue;
-
-        public Card(Suit suit, Rank rank)
-        {
-            _suit = suit;
-            _rank = rank;
-            _chipValue = CalculateBaseChipValue(rank);
-        }
+        private Suit _suit = suit;
+        private Rank _rank = rank;
+        private int _chipValue = CalculateBaseChipValue(rank);
 
         public Suit Suit
         {

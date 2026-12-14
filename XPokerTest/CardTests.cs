@@ -1,4 +1,4 @@
-using XPoker;
+using XPoker.Models.Modified_Cards;
 using XPoker.Enums;
 using XPoker.Models;
 

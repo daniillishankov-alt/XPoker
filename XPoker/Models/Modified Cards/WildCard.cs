@@ -3,12 +3,12 @@
 namespace XPoker.Models.Modified_Cards
 {
     // Wild card counts as every suit when evaluating flushes
-    public sealed class WildCard : Card
+    public sealed class WildCard(Suit suit, Rank rank) : Card(suit, rank)
     {
-        public WildCard(Suit suit, Rank rank) : base(suit, rank)
-        {
-        }
 
-        public override bool IsWild => true;
+        public override Score GetScore()
+        {
+            return new Score(GetChipValue(), 1);
+        }
     }
 }
