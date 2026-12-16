@@ -43,6 +43,21 @@ namespace XPoker.Models
             // Glass card has a 20% chance to double a combo multiplier when it is part of the played combo
             cardList.Add(new GlassCard(Suit.Clubs, Rank.Ace));
             cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
+            cardList.Add(new GlassCard(Suit.Clubs, Rank.Two));
 
 
             Shuffle(cardList);

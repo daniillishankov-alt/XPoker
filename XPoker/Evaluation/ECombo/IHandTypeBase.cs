@@ -45,8 +45,7 @@ namespace XPoker.Evaluation.ECombo
                 return false;
             }
 
-            ICard? reference = cards.FirstOrDefault(c => !c.IsWild);
-            return reference == null || cards.All(c => c.IsWild || c.Suit == reference.Suit);
+            return cards.All(a => cards.All(b => a.IsMatch(b) || b.IsMatch(a)));
         }
 
         protected static bool TryGetStraightHighRank(IReadOnlyList<ICard> cards, out int highRank)

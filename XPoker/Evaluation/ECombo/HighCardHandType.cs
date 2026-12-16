@@ -26,7 +26,7 @@ namespace XPoker.Evaluation.ECombo
                 }
             }
 
-            return new List<int> { bestIndex };
+            return [bestIndex];
         }
     }
 }

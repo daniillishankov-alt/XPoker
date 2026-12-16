@@ -1,5 +1,6 @@
 using XPoker;
 using XPoker.Enums;
+using XPoker.Evaluation;
 using XPoker.Models;
 
 namespace XPokerTest

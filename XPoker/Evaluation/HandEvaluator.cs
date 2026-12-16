@@ -1,17 +1,36 @@
 ﻿using XPoker.Enums;
-using XPoker.Evaluation;
 using XPoker.Evaluation.ECombo;
 using XPoker.Models;
 
-namespace XPoker
+namespace XPoker.Evaluation
 {
     
+    public static class HandScores
+    {
+        public static (int chips, int mult) GetBaseScore(HandRank rank)
+        {
+            return rank switch
+            { 
+                HandRank.HighCard => (5, 1),
+                HandRank.OnePair => (10, 2),
+                HandRank.TwoPair => (20, 2),
+                HandRank.ThreeOfAKind => (30, 3),
+                HandRank.Straight => (30, 4),
+                HandRank.Flush => (35, 4),
+                HandRank.FullHouse => (40, 4),
+                HandRank.FourOfAKind => (60, 7),
+                HandRank.StraightFlush => (100, 8),
+                HandRank.RoyalFlush => (100, 10),
+                _ => (5, 1)
+            };
+        }
+    }
 
     public static class HandEvaluator
     {
         // Ordered from highest/most specific combination down to HighCard so foreach matches best first
-        public static readonly List<IHandType> HandTypes = new()
-        {
+        public static readonly List<IHandType> HandTypes =
+        [
             new RoyalFlushHandType(),
             new StraightFlushHandType(),
             new FourOfAKindHandType(),
@@ -22,9 +41,11 @@ namespace XPoker
             new TwoPairHandType(),
             new OnePairHandType(),
             new HighCardHandType()
-        };
+        ];
 
-        public static HandEvaluation Evaluate(IReadOnlyList<ICard> cards)
+        
+
+        public static HandEvaluation Evaluate(IReadOnlyList<ICard>? cards)
         {
             if (cards == null || cards.Count == 0)
             {

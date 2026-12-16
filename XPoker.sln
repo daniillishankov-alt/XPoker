@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XPoker", "XPoker\XPoker.csp
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XPokerTest", "XPokerTest\XPokerTest.csproj", "{9AF3DDA4-71CB-4853-8228-AF8FF6F733BA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WF_XPoker", "WF_XPoker\WF_XPoker.csproj", "{3F886477-F345-4410-89BD-0BB71A285EE0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,10 @@ Global
 		{9AF3DDA4-71CB-4853-8228-AF8FF6F733BA}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9AF3DDA4-71CB-4853-8228-AF8FF6F733BA}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9AF3DDA4-71CB-4853-8228-AF8FF6F733BA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F886477-F345-4410-89BD-0BB71A285EE0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F886477-F345-4410-89BD-0BB71A285EE0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F886477-F345-4410-89BD-0BB71A285EE0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F886477-F345-4410-89BD-0BB71A285EE0}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

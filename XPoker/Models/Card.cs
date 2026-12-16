@@ -30,7 +30,7 @@ namespace XPoker.Models
             set => _chipValue = value;
         }
 
-        public virtual bool IsWild => false;
+        public virtual bool IsMatch(ICard other) => Suit == other.Suit;
 
         public virtual int GetChipValue()
         {

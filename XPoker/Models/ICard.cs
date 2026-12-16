@@ -10,13 +10,12 @@ namespace XPoker.Models
         Rank Rank { get; set; }
         int ChipValue { get; set; }
 
+        bool IsMatch(ICard other);
         int GetChipValue();
         string GetRankStr();
         char GetSuitChar();
         Score GetScore();
 
-        // Wild cards match every suit when evaluating combos
-        bool IsWild => false;
     }
     
 }
