@@ -72,7 +72,7 @@ namespace WF_XPoker
 
             _actionPanel.Dock = DockStyle.Fill;
             SetupButton(_btnStart, "Start round", (_, _) => { _vm.BeginRoundPlay(); RefreshUi(); });
-            SetupButton(_btnPlay, "Play", (_, _) => { ApplySelection(); _vm.PlayHand(); RefreshUi(); });
+            SetupButton(_btnPlay, "Play", (_, _) => {_vm.PlayHand(); RefreshUi(); });
             SetupButton(_btnDiscard, "Discard", (_, _) => OnDiscard());
             SetupButton(_btnClear, "Clear selection", (_, _) => { _vm.SelectCards(string.Empty); RefreshUi(); });
             SetupButton(_btnQuit, "Quit round", (_, _) => { _vm.QuitRound(); RefreshUi(); });
@@ -117,10 +117,6 @@ namespace WF_XPoker
             button.Click += onClick;
         }
 
-        private void ApplySelection()
-        {
-            // selection is already kept in the view model
-        }
 
         private void OnDiscard()
         {
@@ -207,19 +203,21 @@ namespace WF_XPoker
                 bool inCombo = _vm.ComboHandIndices.Contains(i);
                 bool red = card.Suit is Suit.Hearts or Suit.Diamonds;
 
+                (Color typeBack, string badge) = GetCardStyle(card);
+
                 var btn = new Button
                 {
                     Size = new Size(90, 130),
                     Margin = new Padding(6, selected ? 0 : 20, 6, 0),
-                    Text = $"{card.GetRankStr()}\n{card.GetSuitChar()}",
-                    Font = new Font("Segoe UI", 20F, FontStyle.Bold),
+                    Text = $"{card.GetRankStr()}\n{card.GetSuitChar()}" + (badge.Length > 0 ? $"\n{badge}" : string.Empty),
+                    Font = new Font("Segoe UI", 16F, FontStyle.Bold),
                     FlatStyle = FlatStyle.Flat,
-                    BackColor = inCombo ? Color.FromArgb(200, 255, 200) : Color.White,
+                    BackColor = typeBack,
                     ForeColor = red ? Color.Crimson : Color.Black,
                     Enabled = _vm.IsHandActive
                 };
-                btn.FlatAppearance.BorderSize = selected ? 4 : 1;
-                btn.FlatAppearance.BorderColor = selected ? Color.Gold : Color.Gray;
+                btn.FlatAppearance.BorderSize = selected || inCombo ? 4 : 1;
+                btn.FlatAppearance.BorderColor = selected ? Color.Gold : inCombo ? Color.LimeGreen : Color.Gray;
                 btn.Click += (_, _) => OnCardClick(index);
                 _handPanel.Controls.Add(btn);
             }
@@ -259,5 +257,14 @@ namespace WF_XPoker
 
             _shopPanel.ResumeLayout();
         }
+
+        private static (Color back, string badge) GetCardStyle(ICard card) => card.GetType().Name switch
+        {
+            "BonusCard" => (Color.FromArgb(255, 236, 160), "+10 chips"),
+            "MultCard" => (Color.FromArgb(255, 190, 190), "+2 mult"),
+            "GlassCard" => (Color.FromArgb(200, 235, 255), "x2 mult"),
+            _ => (Color.White, string.Empty)
+        };
     }
 }
+
