@@ -6,9 +6,9 @@ namespace XPoker.ViewModels
     public static class ScoreCalculator
     {
         // Calculates score breakdown using each combo card's Score (Points and Multiplier)
-        public static UI.ScoreBreakdown Calculate(GameSession model, HandEvaluation eval, (int chips, int mult) baseScore, IReadOnlyList<ICard> cards)
+        public static UI.ScoreBreakdown Calculate(GameSession model, HandEvaluation eval, (int chips, int mult) baseScore, IReadOnlyList<ICard> cards, bool isPrediction = false)
         {
-            eval.CardsInCombo ??= new List<int>();
+            eval.CardsInCombo ??= [];
 
             int cardChips = 0;
             int cardMultBonus = 0;
@@ -18,7 +18,10 @@ namespace XPoker.ViewModels
             {
                 Score cardScore = cards[idx].GetScore();
                 cardChips += cardScore.Points;
-                comboMultFactor *= cardScore.ComboMultiplierFactor;
+                if (!isPrediction)
+                {
+                    comboMultFactor *= cardScore.ComboMultiplierFactor;
+                }
 
                 if (cardScore.Multiplier > 1)
                 {

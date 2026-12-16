@@ -108,7 +108,7 @@ namespace XPoker.ViewModels
             eval.CardsInCombo ??= new List<int>();
             CurrentEvaluation = eval;
             BaseScore = eval.GetBaseScore();
-            PredictedScore = CalculateBreakdown(eval, BaseScore, activeCards).FinalScore;
+            PredictedScore = CalculateBreakdown(eval, BaseScore, activeCards, isPrediction: true).FinalScore;
 
             // Map combo indices from activeCards back to indices in CurrentHand
             if (SelectedCardIndices.Count == 0)
@@ -405,7 +405,7 @@ namespace XPoker.ViewModels
             }
         }
 
-        private UI.ScoreBreakdown CalculateBreakdown(HandEvaluation eval, (int chips, int mult) baseScore, List<ICard> cards)
-            => ScoreCalculator.Calculate(_model, eval, baseScore, cards);
+        private UI.ScoreBreakdown CalculateBreakdown(HandEvaluation eval, (int chips, int mult) baseScore, List<ICard> cards, bool isPrediction = false)
+        => ScoreCalculator.Calculate(_model, eval, baseScore, cards, isPrediction);
     }
 }
