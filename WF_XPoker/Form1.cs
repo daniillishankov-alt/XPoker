@@ -217,7 +217,7 @@ namespace WF_XPoker
                     Enabled = _vm.IsHandActive
                 };
                 btn.FlatAppearance.BorderSize = selected || inCombo ? 4 : 1;
-                btn.FlatAppearance.BorderColor = selected ? Color.Gold : inCombo ? Color.LimeGreen : Color.Gray;
+                btn.FlatAppearance.BorderColor = selected ? Color.Gold : inCombo ? Color.Cyan : Color.Gray;
                 btn.Click += (_, _) => OnCardClick(index);
                 _handPanel.Controls.Add(btn);
             }
@@ -260,9 +260,9 @@ namespace WF_XPoker
 
         private static (Color back, string badge) GetCardStyle(ICard card) => card.GetType().Name switch
         {
-            "BonusCard" => (Color.FromArgb(255, 236, 160), "+10 chips"),
-            "MultCard" => (Color.FromArgb(255, 190, 190), "+2 mult"),
-            "GlassCard" => (Color.FromArgb(200, 235, 255), "x2 mult"),
+            "BonusCard" => (Color.FromArgb(255, 236, 160), "+10"),
+            "MultCard" => (Color.FromArgb(200, 150, 220), "+2m"),
+            "GlassCard" => (Color.FromArgb(200, 235, 255), "x2m"),
             _ => (Color.White, string.Empty)
         };
     }
